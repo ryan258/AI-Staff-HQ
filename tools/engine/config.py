@@ -3,7 +3,7 @@
 import os
 from pathlib import Path
 from typing import Optional
-from pydantic import field_validator
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -28,8 +28,13 @@ class Config(BaseSettings):
     max_context_tokens: int = 32000
     default_temperature: float = 0.7
     # Bound every model call so a hung provider cannot stall a swarm.
-    request_timeout_seconds: float = 120.0
-    max_retries: int = 2
+    request_timeout_seconds: float = Field(default=120.0, gt=0, allow_inf_nan=False)
+    max_retries: int = Field(default=2, ge=0)
+    # Per-query tool-agent limits are separate from per-request network retries.
+    agent_model_call_limit: int = Field(default=8, gt=0)
+    agent_tool_call_limit: int = Field(default=16, gt=0)
+    agent_recursion_limit: int = Field(default=64, gt=0)
+    prompt_include_reference: bool = False
 
     # Session Storage
     # We use a factory or validator to allow dynamic Home resolution

@@ -4,10 +4,19 @@ import os
 import stat
 import pytest
 from pathlib import Path
+from typing import Any, Optional, Sequence
 from unittest.mock import MagicMock
 
-from tools.engine.core import SpecialistAgent, load_specialist
-from langchain_core.messages import SystemMessage, HumanMessage, AIMessage
+from tools.engine.config import get_config
+from tools.engine.core import AgentExecutionError, SpecialistAgent, load_specialist
+from tools.engine.state import ConversationState
+from langchain.agents.middleware.model_call_limit import ModelCallLimitExceededError
+from langchain.agents.middleware.tool_call_limit import ToolCallLimitExceededError
+from langchain_core.callbacks import CallbackManagerForLLMRun
+from langchain_core.language_models import BaseChatModel
+from langchain_core.messages import BaseMessage, SystemMessage, HumanMessage, AIMessage
+from langchain_core.outputs import ChatGeneration, ChatResult
+from langchain_core.tools import tool
 
 @pytest.fixture
 def mock_yaml(tmp_path):
@@ -210,3 +219,146 @@ def test_load_specialist_outside_staff_dir_rejected(mock_env, mock_yaml, mock_ll
 
     with pytest.raises(PermissionError, match="must be inside staff directory"):
         load_specialist(str(outside_yaml), staff_dir)
+
+
+class LoopingToolModel(BaseChatModel):
+    """An offline model that never stops requesting the same harmless tool."""
+
+    call_count: int = 0
+
+    @property
+    def _llm_type(self) -> str:
+        return "offline-looping-tool-model"
+
+    def bind_tools(self, tools: Sequence[Any], **kwargs: Any) -> BaseChatModel:
+        return self
+
+    def _generate(
+        self,
+        messages: list[BaseMessage],
+        stop: Optional[list[str]] = None,
+        run_manager: Optional[CallbackManagerForLLMRun] = None,
+        **kwargs: Any,
+    ) -> ChatResult:
+        self.call_count += 1
+        message = AIMessage(
+            content="",
+            tool_calls=[{
+                "name": "counted_tool",
+                "args": {},
+                "id": f"call-{self.call_count}",
+                "type": "tool_call",
+            }],
+        )
+        return ChatResult(generations=[ChatGeneration(message=message)])
+
+
+@pytest.mark.parametrize(
+    ("model_limit", "tool_limit", "error_type", "expected_models", "expected_tools"),
+    [
+        (3, 16, ModelCallLimitExceededError, 3, 3),
+        (8, 2, ToolCallLimitExceededError, 3, 2),
+    ],
+)
+def test_looping_tool_agent_stops_at_configured_run_limit(
+    mock_env, mock_yaml, mock_router, mocker,
+    model_limit, tool_limit, error_type, expected_models, expected_tools,
+):
+    """Exercise the real LangGraph loop and middleware without any provider calls."""
+    config = get_config()
+    config.agent_model_call_limit = model_limit
+    config.agent_tool_call_limit = tool_limit
+    model = LoopingToolModel()
+    mock_router.create_llm.return_value = model
+    tool_calls = []
+
+    @tool
+    def counted_tool() -> str:
+        """Record one harmless invocation for an execution-limit test."""
+        tool_calls.append("called")
+        return "Keep going"
+
+    agent = SpecialistAgent(mock_yaml, tools=[counted_tool])
+    save = mocker.spy(agent.state, "save")
+
+    # A new query gets its own allowance even after a previous query failed.
+    for run in range(1, 3):
+        with pytest.raises(AgentExecutionError) as caught:
+            agent.query("Keep calling the tool")
+        assert isinstance(caught.value.__cause__, error_type)
+        assert model.call_count == expected_models * run
+        assert len(tool_calls) == expected_tools * run
+
+    assert not any(isinstance(message, AIMessage) for message in agent.state.messages)
+    save.assert_not_called()
+
+
+def test_token_limited_tool_agent_keeps_execution_bounds(
+    mock_env, mock_yaml, mock_llm, mock_router, mocker,
+):
+    config = get_config()
+    config.agent_model_call_limit = 3
+    config.agent_tool_call_limit = 5
+    config.agent_recursion_limit = 32
+    regular_executor, limited_executor = MagicMock(), MagicMock()
+    factory = mocker.patch(
+        "tools.engine.core.create_agent", side_effect=[regular_executor, limited_executor]
+    )
+    limited_executor.invoke.side_effect = lambda payload, **kwargs: {
+        "messages": [*payload["messages"], AIMessage(content="Bounded answer")]
+    }
+    tool_stub = MagicMock()
+    agent = SpecialistAgent(mock_yaml, tools=[tool_stub])
+
+    assert agent.query("Hello", max_tokens=100) == "Bounded answer"
+
+    assert factory.call_count == 2
+    for call in factory.call_args_list:
+        assert call.kwargs["tools"] == [tool_stub]
+        model_limiter, tool_limiter = call.kwargs["middleware"]
+        assert model_limiter.run_limit == 3
+        assert tool_limiter.run_limit == 5
+        assert model_limiter.exit_behavior == tool_limiter.exit_behavior == "error"
+    mock_llm.model_copy.assert_called_once_with(update={"max_tokens": 100})
+    assert factory.call_args_list[1].args[0] is mock_llm.model_copy.return_value
+    assert limited_executor.invoke.call_args.kwargs["config"] == {"recursion_limit": 32}
+    regular_executor.invoke.assert_not_called()
+
+
+@pytest.mark.parametrize("use_tools", [False, True])
+@pytest.mark.parametrize("saved_system_prompt", [None, "Outdated specialist instructions"])
+def test_resumed_queries_refresh_prompt_without_rewriting_history(
+    mock_env, mock_yaml, mock_llm, mock_router, mocker, use_tools, saved_system_prompt,
+):
+    seed = ConversationState(mock_yaml.stem)
+    history = [HumanMessage(content="Earlier question"), AIMessage(content="Earlier answer")]
+    if saved_system_prompt is not None:
+        history.insert(0, SystemMessage(content=saved_system_prompt))
+    for message in history:
+        seed.add_message(message)
+    seed.save()
+
+    executor = mocker.patch("tools.engine.core.create_agent").return_value
+    executor.invoke.side_effect = lambda payload, **kwargs: {
+        "messages": [*payload["messages"], AIMessage(content="Current answer")]
+    }
+    mock_llm.invoke.return_value = AIMessage(content="Current answer")
+    agent = SpecialistAgent(
+        mock_yaml,
+        session_id=seed.session_id,
+        tools=[MagicMock()] if use_tools else None,
+    )
+
+    assert agent.query("Current question") == "Current answer"
+
+    sent = (executor.invoke.call_args.args[0]["messages"] if use_tools
+            else mock_llm.invoke.call_args.args[0])
+    assert sent[0].content == agent.system_prompt
+    assert isinstance(sent[0], SystemMessage)
+    assert [message.content for message in sent[1:]] == [
+        "Earlier question", "Earlier answer", "Current question"
+    ]
+    assert [message.content for message in agent.state.messages[:len(history)]] == [
+        message.content for message in history
+    ]
+    assert agent.state.messages[-1].content == "Current answer"

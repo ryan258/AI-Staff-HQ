@@ -2,6 +2,7 @@
 
 import pytest
 from pathlib import Path
+from pydantic import ValidationError
 from tools.engine.config import Config, get_config, reset_config
 
 def test_config_defaults():
@@ -40,3 +41,50 @@ def test_api_key_validation(monkeypatch):
     monkeypatch.setenv("OPENROUTER_API_KEY", "sk-test")
     config = Config()
     assert config.validate_api_keys() is True
+
+
+def test_execution_bounds_defaults(mock_env):
+    config = get_config()
+
+    assert config.agent_model_call_limit == 8
+    assert config.agent_tool_call_limit == 16
+    assert config.agent_recursion_limit == 64
+    assert config.prompt_include_reference is False
+
+
+def test_execution_bounds_from_environment(mock_env, monkeypatch):
+    monkeypatch.setenv("AGENT_MODEL_CALL_LIMIT", "3")
+    monkeypatch.setenv("AGENT_TOOL_CALL_LIMIT", "5")
+    monkeypatch.setenv("AGENT_RECURSION_LIMIT", "32")
+    monkeypatch.setenv("PROMPT_INCLUDE_REFERENCE", "true")
+    monkeypatch.setenv("REQUEST_TIMEOUT_SECONDS", "15")
+    monkeypatch.setenv("MAX_RETRIES", "0")
+    config = get_config()
+
+    assert config.agent_model_call_limit == 3
+    assert config.agent_tool_call_limit == 5
+    assert config.agent_recursion_limit == 32
+    assert config.prompt_include_reference is True
+    assert config.request_timeout_seconds == 15
+    assert config.max_retries == 0
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("agent_model_call_limit", 0),
+        ("agent_model_call_limit", -1),
+        ("agent_tool_call_limit", 0),
+        ("agent_tool_call_limit", -1),
+        ("agent_recursion_limit", 0),
+        ("agent_recursion_limit", -1),
+        ("request_timeout_seconds", 0),
+        ("request_timeout_seconds", -1),
+        ("request_timeout_seconds", float("inf")),
+        ("request_timeout_seconds", float("nan")),
+        ("max_retries", -1),
+    ],
+)
+def test_invalid_execution_bounds_are_rejected(mock_env, field, value):
+    with pytest.raises(ValidationError, match=field):
+        Config(**{field: value})

@@ -12,7 +12,10 @@ import time
 from datetime import datetime, timezone
 import yaml
 from langchain_core.messages import BaseMessage, HumanMessage, AIMessage, SystemMessage
+from langchain_core.language_models import BaseChatModel
 from langchain.agents import create_agent
+from langchain.agents.middleware import ModelCallLimitMiddleware, ToolCallLimitMiddleware
+from langgraph.graph.state import CompiledStateGraph
 
 from .schemas import SpecialistSchema
 from .prompt import PromptBuilder
@@ -229,7 +232,9 @@ class SpecialistAgent:
 
         # Build system prompt
         prompt_builder = PromptBuilder(self.schema)
-        self.system_prompt = prompt_builder.build_system_prompt()
+        self.system_prompt = prompt_builder.build_system_prompt(
+            include_reference=self.config.prompt_include_reference
+        )
 
         # Initialize model router
         router = ModelRouter()
@@ -250,7 +255,7 @@ class SpecialistAgent:
         # Initialize tool-calling agent if tools are provided
         self.agent_executor = None
         if self.tools:
-            self.agent_executor = create_agent(self.llm, tools=self.tools)
+            self.agent_executor = self._create_tool_agent(self.llm)
 
         # Load existing session or start new
         if session_id:
@@ -258,6 +263,23 @@ class SpecialistAgent:
                 self.state.add_message(SystemMessage(content=self.system_prompt))
         else:
             self.state.add_message(SystemMessage(content=self.system_prompt))
+
+    def _create_tool_agent(self, llm: BaseChatModel) -> CompiledStateGraph:
+        """Apply the same per-run bounds to normal and token-limited agents."""
+        return create_agent(
+            llm,
+            tools=self.tools or [],
+            middleware=[
+                ModelCallLimitMiddleware(
+                    run_limit=self.config.agent_model_call_limit,
+                    exit_behavior="error",
+                ),
+                ToolCallLimitMiddleware(
+                    run_limit=self.config.agent_tool_call_limit,
+                    exit_behavior="error",
+                ),
+            ],
+        )
 
     def _get_specialist_slug(self) -> str:
         """Get slug for this specialist (filename without .yaml)."""
@@ -277,22 +299,23 @@ class SpecialistAgent:
         response_text = ""
         
         try:
+            # Refresh instructions for this invocation without rewriting saved history.
+            messages = list(self.state.messages)
+            if messages and isinstance(messages[0], SystemMessage):
+                messages[0] = SystemMessage(content=self.system_prompt)
+            else:
+                messages.insert(0, SystemMessage(content=self.system_prompt))
+
             if self.agent_executor:
-                # Use ReAct agent with tools
-                messages = list(self.state.messages)
-                if not isinstance(messages[0], SystemMessage):
-                     messages.insert(0, SystemMessage(content=self.system_prompt))
-                elif messages[0].content != self.system_prompt:
-                     # Ensure system prompt is current
-                     messages[0] = SystemMessage(content=self.system_prompt)
-                
                 executor = self.agent_executor
                 if max_tokens is not None:
-                    executor = create_agent(
+                    executor = self._create_tool_agent(
                         self.llm.model_copy(update={"max_tokens": max_tokens}),
-                        tools=self.tools or [],
                     )
-                result = executor.invoke({"messages": messages})
+                result = executor.invoke(
+                    {"messages": messages},
+                    config={"recursion_limit": self.config.agent_recursion_limit},
+                )
                 
                 # extracting the last message content
                 last_message = result["messages"][-1]
@@ -308,9 +331,9 @@ class SpecialistAgent:
             else:
                 # Invoke LLM with full conversation history
                 if max_tokens is None:
-                    response = self.llm.invoke(self.state.messages)
+                    response = self.llm.invoke(messages)
                 else:
-                    response = self.llm.invoke(self.state.messages, max_tokens=max_tokens)
+                    response = self.llm.invoke(messages, max_tokens=max_tokens)
                 response_text = response.content
                 self.last_usage = _extract_usage(response)
                 _require_text(response_text, self.last_usage)

@@ -6,11 +6,11 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "pyyaml>=6.0.3",
-    # Agent Framework
-    "langchain>=0.3.0",
-    "langchain-core>=0.3.0",
-    "langchain-openai>=0.2.0",
-    "langgraph>=0.1.8",
+    # v1 create_agent and call-limit middleware; floors match the tested lock.
+    "langchain>=1.2.0,<2",
+    "langchain-core>=1.2.3,<2",
+    "langchain-openai>=1.1.6,<2",
+    "langgraph>=1.0.5,<2",
     # Model Access (OpenRouter uses OpenAI SDK)
     "openai>=1.55.0",
     # Configuration & Validation
