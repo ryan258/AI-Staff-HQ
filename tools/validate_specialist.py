@@ -9,6 +9,8 @@ between a loose 3-key check and the real schema).
 import os
 import sys
 import glob
+import argparse
+from typing import Optional, Sequence
 
 import yaml
 from pydantic import ValidationError
@@ -55,13 +57,25 @@ def validate_specialist(filepath: str) -> bool:
     return True
 
 
-def main() -> None:
+def main(argv: Optional[Sequence[str]] = None) -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "files",
+        nargs="*",
+        metavar="FILE",
+        help="Specialist YAML file(s) to validate; omit to validate the entire staff roster.",
+    )
+    args = parser.parse_args(argv)
+
     base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     staff_dir = os.path.join(base_dir, "staff")
 
-    yaml_files = glob.glob(os.path.join(staff_dir, "**", "*.yaml"), recursive=True)
-
-    print(f"\U0001f50d Validating {len(yaml_files)} specialists in {staff_dir}...\n")
+    if args.files:
+        yaml_files = args.files
+        print(f"\U0001f50d Validating {len(yaml_files)} selected specialist file(s)...\n")
+    else:
+        yaml_files = glob.glob(os.path.join(staff_dir, "**", "*.yaml"), recursive=True)
+        print(f"\U0001f50d Validating {len(yaml_files)} specialists in {staff_dir}...\n")
 
     passed = 0
     failed = 0
