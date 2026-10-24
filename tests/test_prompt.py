@@ -89,7 +89,7 @@ def test_workflow_section_empty_when_no_workflow_fields():
 
 def test_grounding_section_present_and_last(specialist_data):
     spec = SpecialistSchema(**specialist_data)
-    prompt = PromptBuilder(spec).build_system_prompt()
+    prompt = PromptBuilder(spec).build_system_prompt(include_reference=True)
 
     assert "## Grounding" in prompt
     assert prompt.rstrip().endswith("that is what the request calls for.")
@@ -100,7 +100,7 @@ def test_grounding_section_present_and_last(specialist_data):
 
 def test_activation_section_labeled_as_reference_only(specialist_data):
     spec = SpecialistSchema(**specialist_data)
-    prompt = PromptBuilder(spec).build_system_prompt()
+    prompt = PromptBuilder(spec).build_system_prompt(include_reference=True)
 
     assert "## Example Requests (reference only)" in prompt
     assert "## Activation Patterns" not in prompt
@@ -111,3 +111,32 @@ def test_quality_standards_section_is_actionable(specialist_data):
     prompt = PromptBuilder(spec).build_system_prompt()
 
     assert "Apply these before finalizing your response:" in prompt
+
+
+def test_default_prompt_keeps_expertise_and_workflow_without_catalog_noise(specialist_data):
+    prompt = PromptBuilder(SpecialistSchema(**specialist_data)).build_system_prompt()
+
+    for required in ["Test Engineer", "Write unit tests", "Write test plan", "Record results", "No flaky tests"]:
+        assert required in prompt
+    for reference in ["Ship it.", "Methodical", "QA Lead", "Test report", "test the login flow."]:
+        assert reference not in prompt
+    assert "## Working Contract" in prompt
+    assert "Follow the requested task and output format" in prompt
+    assert "Distinguish evidence, assumptions, and unknowns" in prompt
+    assert "lettered choices" in prompt
+    assert prompt.index("## Working Contract") < prompt.index("## Grounding")
+
+
+def test_reference_mode_restores_catalog_without_changing_specialist_data(specialist_data):
+    specialist = SpecialistSchema(**specialist_data)
+    original = specialist.model_dump()
+    builder = PromptBuilder(specialist)
+
+    compact = builder.build_system_prompt()
+    reference = builder.build_system_prompt(include_reference=True)
+
+    for restored in ["Ship it.", "Methodical", "QA Lead", "Test report", "test the login flow."]:
+        assert restored in reference
+    assert len(compact) < len(reference)
+    assert specialist.model_dump() == original
+    assert builder.build_system_prompt() == compact
