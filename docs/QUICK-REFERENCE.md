@@ -16,11 +16,14 @@
 | Being healthy and building good habits | Health Coach, Habit Architect |
 | Business rules and money | Business Lawyer, Tax Strategist |
 
-> **Cheat Code:** If your job needs more than one helper, always start by talking to the Chief of Staff.
+> Start with one specialist when it can do the job. Use the Chief of Staff or a
+> workflow when distinct contributions or task dependencies need coordination.
 
 ## ⭐ The Active Roster (Start Here)
 
-These 12 helpers run **by default**. They cover most everyday jobs and are the team the Planning Swarm uses. The list lives in `config/specialist_roster.yaml`.
+These 12 specialists are available in the **default active roster**. The Planning
+Swarm selects from this roster; it does not need every specialist for every task.
+The list lives in `config/specialist_roster.yaml`.
 
 | Helper | Group |
 |--------|-------|
@@ -189,27 +192,38 @@ Helper → Bad Draft → You Complain → Helper → Better Draft → Repeat
 You → Chief of Staff → Fill in Blank Form → Helpers → Check Errors → Done
 ```
 
-## How to Talk to Them So They Listen
+## Give a useful task
 
-There are two ways to reach a helper.
+### Use the local CLI
 
-### Way 1: Run It On Your Computer (Fastest)
-If you have the project installed, just name the helper's slug:
+The CLI loads the selected specialist's instructions automatically:
+
 ```bash
-uv run tools/activate.py copywriter -q "Write a tagline for a wellness brand"
-# or, if you installed the project: ai-staff copywriter -q "..."
+uv run tools/activate.py copywriter -q "Draft three titles for my personal essay. Keep each under eight words."
 ```
 
-### Way 2: The Magic Phrase (Any Chat Website)
-If you're pasting a helper's rules into a chat tool, always start with this:
-```
-"Acting as the [Helper's Name] from my AI-Staff-HQ, [tell them what to do]"
+For a saved conversation, include the same specialist when resuming:
+
+```bash
+uv run tools/activate.py copywriter --resume last
 ```
 
-### Good and Bad Habits
-- ✅ "Acting as the Data Analyst from my AI-Staff-HQ, tell me why my sales are dropping."
-- ✅ "Acting as the Brand Builder from my AI-Staff-HQ, help me pick my company colors."
-- ❌ "Can you help me with data?" (Bad! You forgot to name the helper!)
+### Use another chat tool
+
+Provide the specialist's YAML definition once as context, then state the task
+naturally. No activation phrase is required. The external tool controls its own
+persistence and tool access; pasting a definition does not run this repository's
+workflows.
+
+### Include only what the task needs
+
+- Intended outcome: what should this help you do?
+- Essential context: source material, constraints, or saved decisions.
+- Useful output: a draft, comparison, next action, or other concrete result.
+
+For example: "Use these notes to draft a short project update. Separate completed
+work from uncertainty and end with one next step." Dictation and ordinary
+language are fine.
 
 ## Picking the Right Blank Form
 
@@ -221,12 +235,12 @@ If you're pasting a helper's rules into a chat tool, always start with this:
 
 ## ⚠️ Bad Rules to Avoid
 
-- **Making one helper do everything.**
-  _Fix:_ Break the job into pieces. Ask one helper to do the art, and a different one to do the numbers.
-- **Forgetting the magic phrase.**
-  _Fix:_ Always start with "Acting as the [Helper's Name]..." or the AI will forget who it is playing.
+- **Adding specialists without a distinct job.**
+  _Fix:_ Start with one. Add another when its contribution or review is useful.
+- **Assuming missing context is available.**
+  _Fix:_ Provide the relevant notes or resume the saved specialist conversation.
 - **Using every helper at once.**
-  _Fix:_ Start with 2 helpers. Add more later if you need them.
+  _Fix:_ Keep the team as small as the task allows.
 - **Treating blank forms like homework.**
   _Fix:_ Delete any questions on the form that you don't care about! They are there to help, not to punish you.
 
@@ -235,4 +249,4 @@ If you're pasting a helper's rules into a chat tool, always start with this:
 1. **Chain helpers together:** Market Analyst → Creative Strategist → Copywriter
 2. **Be the boss:** Tell the Chief of Staff "Check the work and make sure there are no typos before you give it to me."
 3. **Mash them up:** Use the Habit Builder and the Computer Techie to build a robot that forces you to exercise.
-4. **Use old notes:** "Use the brand rules from our chat yesterday."
+4. **Reuse saved work:** Resume the relevant conversation or provide the specific notes to use.

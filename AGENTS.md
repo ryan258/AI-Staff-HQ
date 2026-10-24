@@ -1,32 +1,93 @@
-# AI Agents Guide for AI-Staff-HQ
+# AI-Staff-HQ agent guide
 
-This guide provides instructions for AI assistants working with the AI-Staff-HQ project.
+This is the canonical project instruction file for all coding assistants.
 
----
+## Operating contract
 
-## Candlelite Theme - UI Design Standards
+- Lead with the outcome or next action. Distinguish current evidence, inference,
+  stale information, and unknowns. Keep progress and verification reports concise.
+- Ryan uses aliases, short codes, text expansion, and voice input. Minimize typing,
+  repeated setup, and repeated explanation. Interpret likely dictation errors in
+  context; when judgment is needed, ask one concise lettered question at a time
+  and accept a letter or a brief custom answer.
+- Treat this as a production-quality personal tool: local, single-user, and built
+  to preserve intention, useful work, decisions, and an easy return point. Reliable
+  saves, clear errors, interruption recovery, backup/export, and straightforward
+  startup/shutdown matter more than adding features.
+- Keep speculative accounts, billing, hosted infrastructure, and multi-user
+  machinery out of the default scope. Additional services and dependencies must
+  earn their upkeep through a concrete personal benefit. Preserve existing useful
+  capabilities; this policy does not authorize feature removal or data changes.
+- Preserve unrelated working-tree changes. Do not stage, commit, push, deploy, or
+  publish unless Ryan explicitly delegates that exact action. For cross-system
+  work, read `/Users/ryanjohnson/Projects/cyborg/MANUAL.md`: human-authored sections
+  own policy; its generated appendix is observed state. Its exact
+  `cyborg auto --build` exception applies only to that workflow after announcing
+  its documented internal commits, never to unrelated commits or publication.
+- Use targeted checks for the changed behavior. Run deterministic gates quietly
+  and report failures and concise outcomes. Give Ryan a copyable command for full
+  suites, GitNexus indexing, and other long-running checks instead of running them.
+  Do not launch browser verification without his authorization.
+- Keep API credentials private and provider calls deliberate and bounded. Local
+  execution can use chosen external APIs; it does not mean requests stay offline.
 
-**CRITICAL:** When implementing any user-facing UI (web, CLI, or visual interfaces), you MUST use the Candlelite theme.
+## Working map
 
-### Theme Requirements
+| Area | Source |
+| --- | --- |
+| Specialist definitions and active/experimental selection | `staff/`, `config/specialist_roster.yaml` |
+| Specialist loading, prompts, model routing, conversation state | `tools/engine/` |
+| Interactive and one-shot CLI | `tools/activate.py` |
+| Graph and swarm execution | `orchestrator/`, `workflows/` |
+| Optional Streamlit dashboard | `ui/app.py` |
+| Focused checks and planning fixtures | `tests/`, `evals/` |
 
-You MUST implement the Candlelite theme and use ONLY the following hex colors in all user-facing UI styles (CSS, inline styles, SVG fills/strokes, etc.):
+Start with a single specialist when it can do the job. Use orchestration when
+independent work, dependencies, or a distinct review step justify the extra calls.
+Keep reference material discoverable without loading every document into every run.
 
-- **#121212** (Off-Black, backgrounds)
-- **#EBD2BE** (Warm Beige, primary text)
-- **#A6ACCD** (Muted Lavender, primary accents/borders)
-- **#98C379** (Green, success/positive)
-- **#E06C75** (Red, danger/negative)
+## Implementation and verification
 
-### Rules
+- Follow existing patterns; use type hints and Pydantic for configuration and data
+  models. Validate untrusted inputs at their boundary. Report actionable errors;
+  do not silently suppress failures or describe partial output as successful work.
+- Add focused tests for new behavior and regressions. A passing local fixture or
+  unit test establishes only its tested contract, not live-provider, browser,
+  assistive-technology, or human acceptance.
+- Use `ModelRouter.create_llm` for model clients so configured timeouts, retries,
+  and OpenRouter fallback settings remain centralized. See `MODEL_CONTROL.md`
+  and `.env.example` before changing routing. Verify model IDs against
+  `https://openrouter.ai/api/v1/models` before putting them in config or docs.
+- Tool-using specialists use `langchain.agents.create_agent`. Use LangGraph for
+  multi-agent workflows and import specialist constants from
+  `workflows/constants.py`. Add dashboard access when the workflow benefits from it.
+- Create specialists from an existing YAML definition or the YAML block in
+  `templates/persona/new-staff-member-template.md`; renaming the entire Markdown
+  document does not produce valid YAML. Validate only the changed definition:
+  `uv run tools/validate_specialist.py staff/<department>/<slug>.yaml`.
+  Review `config/specialist_roster.yaml` separately before changing the active team.
+- Update the relevant operator documentation when behavior changes. Keep model
+  details in `MODEL_CONTROL.md` and common setup in `GETTING-STARTED.md` rather
+  than copying them into every assistant guide.
 
-- Do NOT use any other colors, including rgba/hsla, hex with alpha, gradients that introduce non-palette colors, or shadows that add non-palette tones.
-- Prefer CSS variables at :root and reference them everywhere.
-- Keep inline styles to a minimum; add class-based CSS instead.
-- Map semantic usage to palette vars (e.g., borders use lavender, alerts use green/red).
-- Maintain contrast and readability; default text should be #EBD2BE on #121212.
+## Candlelite theme
 
-### Recommended CSS Variables
+All user-facing web, CLI, and visual UI must use only this palette:
+
+| Use | Color |
+| --- | --- |
+| Background | `#121212` |
+| Primary text, warnings | `#EBD2BE` |
+| Accents, borders, muted/informational text | `#A6ACCD` |
+| Success/positive | `#98C379` |
+| Danger/negative | `#E06C75` |
+
+Default to beige text on the off-black background. Do not introduce other colors,
+RGBA/HSLA, alpha hex colors, gradients, or shadows that add non-palette tones.
+Use shared semantic styles and CSS variables at `:root`; keep inline styling to a
+minimum. Map Rich styles to the same palette. Preserve contrast, visible focus,
+and usable controls; check both light and dark host environments when UI
+verification is authorized.
 
 ```css
 :root {
@@ -40,116 +101,13 @@ You MUST implement the Candlelite theme and use ONLY the following hex colors in
 }
 ```
 
-### Usage Examples
+## Reference
 
-**Background and Text:**
-```css
-body {
-  background-color: var(--bg-color);
-  color: var(--text-color);
-}
-```
-
-**Buttons and Accents:**
-```css
-.btn-primary {
-  background-color: var(--accent-primary);
-  color: var(--bg-color);
-  border: 1px solid var(--accent-primary);
-}
-
-.btn-success {
-  background-color: var(--accent-success);
-  color: var(--bg-color);
-}
-
-.btn-danger {
-  background-color: var(--accent-danger);
-  color: var(--bg-color);
-}
-```
-
-**Borders and Dividers:**
-```css
-.card {
-  background-color: var(--card-bg);
-  border: 1px solid var(--border-color);
-}
-
-hr {
-  border-color: var(--border-color);
-}
-```
-
----
-
-## Project Structure
-
-AI-Staff-HQ is organized as follows:
-
-- **staff/** - 68 specialist YAML definitions organized by department
-- **tools/** - Core Python engine for activating specialists
-- **workflows/** - Multi-agent orchestration workflows
-- **orchestrator/** - LangGraph-based workflow execution
-- **ui/** - Streamlit dashboard interface
-- **tests/** - Test suite
-- **docs/** - Documentation
-
-## Working with Specialists
-
-Specialists are defined in YAML files under `staff/`. Each specialist has:
-- Metadata (name, role, department)
-- Expertise areas
-- Collaboration patterns
-- Activation triggers
-
-When creating or modifying UI for specialist interaction, ensure you use the Candlelite theme colors.
-
-## Development Guidelines
-
-1. **Type Safety**: Use Pydantic for all configuration and data models
-2. **Testing**: All new features require tests
-3. **Documentation**: Update relevant docs when adding features
-4. **Code Style**: Follow existing patterns; use type hints
-5. **UI Design**: ALWAYS use Candlelite theme for all visual interfaces
-
-## Common Tasks
-
-### Adding a New Specialist
-1. Create YAML file in appropriate `staff/[department]/` directory
-2. Follow the template structure from existing specialists
-3. Test with `uv run tools/validate_specialist.py staff/[department]/[slug].yaml`
-
-### Creating a Workflow
-1. Use LangGraph for multi-agent workflows
-2. Import constants from `workflows/constants.py` (no magic strings)
-3. Add to `ui/app.py` for Streamlit dashboard access
-4. If the workflow has a UI component, apply Candlelite theme
-
-### Updating UI
-When modifying `ui/app.py` or any visual interface:
-1. Import and use the Candlelite color palette
-2. Use CSS variables for maintainability
-3. Ensure contrast meets accessibility standards
-4. Test in both light and dark environments (theme is optimized for dark)
-
----
-
-## API Keys and Configuration
-
-The project routes all models through OpenRouter (direct OpenAI keys also work). See `.env.example` for settings and `MODEL_CONTROL.md` for routing, fallback chains, and current model IDs.
-
-- Model IDs go stale, free ones especially. Verify against `https://openrouter.ai/api/v1/models` before writing one into config or docs.
-- Every call carries a timeout, retries, and the `fallback_models` chain from `config/model_routing.yaml`; keep new LLM clients on `ModelRouter.create_llm` so they inherit all three.
-- Tool-using agents use `langchain.agents.create_agent` (LangGraph v1).
-
-## Questions?
-
-Refer to:
-- **README.md** - Project overview
-- **GETTING-STARTED.md** - Setup instructions
-- **docs/QUICK-REFERENCE.md** - Full 68 specialist directory
-- **docs/phase4.md** - Orchestration documentation
+- `README.md`: purpose, everyday commands, and persistence contract.
+- `GETTING-STARTED.md`: first setup, resume, optional UI, and specialist creation.
+- `docs/QUICK-REFERENCE.md`: specialist directory.
+- `docs/phase4.md`: orchestration entrypoints.
+- `docs/planning_swarm_evals.md`: deterministic fixtures and live capture.
 
 <!-- gitnexus:start -->
 # GitNexus — Code Intelligence

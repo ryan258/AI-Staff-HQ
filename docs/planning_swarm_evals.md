@@ -13,9 +13,11 @@ The active roster is intentionally small. That only works if changes to:
 
 can be checked against a stable set of planning cases.
 
-These evals are designed to answer one question:
-
-`If we change the active roster or matching logic, did planning quality get better or worse?`
+These fixtures check whether recorded planning output still satisfies specified
+parsing, routing, and dependency expectations after a change. They are regression
+evidence for those contracts, not a measurement of live model quality or the
+usefulness of a completed plan. Review actual results against the task's intended
+outcome separately.
 
 ## What It Tests
 
@@ -62,7 +64,10 @@ Start with the scaffold file:
 
 - [planning_swarm_real_briefs.yaml](../evals/planning_swarm_real_briefs.yaml)
 
-Replace the placeholder brief with one of your real rough prompts, then capture the planner output and baseline expectations:
+Replace the placeholder brief with one of your real rough prompts, then capture
+the planner output and baseline expectations. Capture calls the live model
+provider and writes the selected case file; use it deliberately, separately from
+ordinary deterministic fixture checks:
 
 ```bash
 uv run workflows/planning_swarm_capture.py --case your-case-id
@@ -74,7 +79,12 @@ That command will:
 - store the raw planner response in the case file
 - generate an `expect` block from the observed behavior
 
-After capture, the real-brief file becomes a normal deterministic eval file. Run it with:
+The generated `expect` block records observed behavior; it does not certify that
+behavior as desirable. Review the captured response and expectations against the
+brief before accepting the baseline. Preserve a useful baseline when evaluating a
+change instead of regenerating expectations just to make a failure pass.
+
+After review, replay the case as a deterministic fixture:
 
 ```bash
 uv run workflows/planning_swarm_eval.py --cases evals/planning_swarm_real_briefs.yaml
