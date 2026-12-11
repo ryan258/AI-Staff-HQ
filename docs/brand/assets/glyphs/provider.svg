@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#EBD2BE" role="img" aria-labelledby="title desc">
+  <title id="title">Model provider</title>
+  <desc id="desc">Configured external service.</desc>
+  <path d="M5 3h9v7a4.5 4.5 0 0 1-9 0zm2 0V2m5 1V2m-2.5 12.5V18a2 2 0 0 0 2 2H20m-2-2 2 2-2 2"/>
+</svg>

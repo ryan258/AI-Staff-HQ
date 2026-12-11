@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 280" role="img" aria-labelledby="title">
+  <title id="title">Open folio lines with a highlighted return tab</title>
+  <rect width="640" height="280" fill="#121212"/>
+  <path d="M640 34H376l-94 94H112v118H0 M640 65H389l-94 94H144v87H0 M640 96H402l-94 94H176v56H0 M640 127H415l-94 94H208v25H0" fill="none" stroke="#EBD2BE" stroke-width="2"/>
+  <path d="M640 158H428l-94 94H240" fill="none" stroke="#A6ACCD" stroke-width="6"/>
+  <path d="M255 238l-15 14 15 14" fill="none" stroke="#A6ACCD" stroke-width="6"/>
+</svg>

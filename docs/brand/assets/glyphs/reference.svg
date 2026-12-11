@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#EBD2BE" role="img" aria-labelledby="title desc">
+  <title id="title">Reference</title>
+  <desc id="desc">Read the documentation.</desc>
+  <path d="M12 6C10 4 6 4 3 5v14c3-1 7-1 9 1 2-2 6-2 9-1V5c-3-1-7-1-9 1Zm0 0v14M6 9h2m8 0h2m-12 4h2m8 0h2"/>
+</svg>
