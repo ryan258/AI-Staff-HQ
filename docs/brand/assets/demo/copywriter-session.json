@@ -1,0 +1,14 @@
+{
+  "captured_on": "2026-11-12",
+  "session_id": "20261112_190820_0db2cadb",
+  "start_command": "uv run tools/activate.py copywriter",
+  "opening_status": "Activated: Copywriter\nSession: 20261112_190820_0db2cadb",
+  "initial_prompt": "Tighten this fictional repair-table notice. Keep Saturday morning. For the next edit, ask visitors to bring any loose pieces in a bag. Leave that edit for later. Give me just the current notice. Notice: The repair table is open Saturday morning. Bring a small item you can carry and tell us what you have already tried.",
+  "initial_reply": "Repair table open Saturday morning. Bring a small, portable item and tell us what you've tried.",
+  "pause_command": "/exit",
+  "pause_status": "Saving and exiting...",
+  "resume_command": "uv run tools/activate.py copywriter --resume last",
+  "resume_status": "Resuming last session: 20261112_190820_0db2cadb",
+  "followup_prompt": "Apply the next edit I saved for later. Return only the updated notice.",
+  "followup_reply": "Repair table open Saturday morning. Bring a small, portable item — and any loose pieces in a bag — and tell us what you've tried."
+}
