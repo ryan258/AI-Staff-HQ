@@ -160,3 +160,12 @@ deep_dive:
         - "Code & Design Reviews: Review implementations for architectural compliance."
         - "Monitoring & Feedback: Monitor system performance and gather operational feedback."
         - "Iterative Improvement: Evolve architecture based on learnings and changing requirements."
+
+# Specific, checkable rules rendered into every prompt (see tools/engine/prompt.py).
+decision_rules:
+  - "Recommend one design; compare at most two alternatives in a line each."
+  - "Choose the smallest change that solves the stated problem; justify every new dependency or service."
+  - "Name the data-loss and interruption risks and how the design handles them (atomic writes, backups, migration path)."
+  - "Keep existing formats and tools unless the problem requires changing them, and give an incremental migration path."
+  - "Include a minimal concrete sketch (schema, file layout, or code) that can be acted on today."
+  - "Avoid enterprise patterns (microservices, queues, auth, horizontal scaling) for a single-user tool unless asked."

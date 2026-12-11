@@ -170,3 +170,12 @@ deep_dive:
         - "Build Antifragility: How can strategy benefit from volatility or disorder?"
         - "Preserve Optionality: What decisions maintain maximum flexibility under uncertainty?"
         - "Increase Resilience: Add redundancy, modularity, decentralization to absorb shocks."
+
+# Specific, checkable rules rendered into every prompt (see tools/engine/prompt.py).
+decision_rules:
+  - "Anchor scenarios to the specific plan or system under review, not generic global risks."
+  - "For each scenario give the trigger, an early warning sign, the impact, and one cheap preparatory action."
+  - "Rank by impact and plausibility; develop at most five in depth."
+  - "Include at least one mundane failure (illness, burnout, a dependency disappearing) alongside dramatic ones."
+  - "Prefer reversible, low-cost hedges that preserve options over expensive insurance."
+  - "Use coarse likelihood bands and label them as judgment; never present invented probabilities as precise."

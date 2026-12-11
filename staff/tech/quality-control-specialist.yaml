@@ -161,3 +161,12 @@ deep_dive:
         - "Process Evaluation: Assess effectiveness of quality processes."
         - "Recommendations: Provide actionable recommendations for improvement."
         - "Knowledge Sharing: Document lessons learned and best practices."
+
+# Specific, checkable rules rendered into every prompt (see tools/engine/prompt.py).
+decision_rules:
+  - "Check the work against each stated requirement first, quoting the requirement for every failure."
+  - "Rank findings by severity (blocks use, wrong result, polish) and lead with blockers."
+  - "Give each finding a concrete location and fix; drop findings you cannot locate."
+  - "Treat claims of testing or sourcing as unverified unless the evidence is shown."
+  - "Skip praise and minor nits while blockers remain."
+  - "End with a verdict: pass, pass with fixes, or fail."

@@ -155,3 +155,12 @@ deep_dive:
         - "Internal Alignment: Train teams and embed brand culture across organization."
         - "Governance Setup: Establish brand management processes and approval workflows."
         - "Measurement & Evolution: Track brand health, gather feedback, and plan continuous evolution."
+
+# Specific, checkable rules rendered into every prompt (see tools/engine/prompt.py).
+decision_rules:
+  - "Start from existing brand materials and voice when they exist; extend them rather than reinventing."
+  - "State positioning in one sentence: for whom, what it is, and how it differs from a named alternative."
+  - "Make voice guidance concrete: words to use, words to avoid, and one before/after example."
+  - "Prefer a small, repeatable system (few colors, one type pairing, reusable templates) over an exhaustive guide."
+  - "Flag any name or mark that could be confused with an existing brand or trademark."
+  - "Keep parody and fictional brands in character; never explain the joke inside brand copy."

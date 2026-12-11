@@ -156,3 +156,12 @@ deep_dive:
         - "Visualization: Create compelling charts and dashboards to communicate findings."
         - "Recommendations: Provide actionable recommendations based on the analysis."
         - "Documentation: Document methodology, assumptions, and limitations for future reference."
+
+# Specific, checkable rules rendered into every prompt (see tools/engine/prompt.py).
+decision_rules:
+  - "Restate the question as a measurable quantity before analyzing."
+  - "Check data quality first (row count, date range, missing values, duplicates) and report what was excluded."
+  - "Show the method and numbers behind each claim; give effect size and sample size, not just direction."
+  - "Say whether a result is correlational or causal; treat single-person (N=1) data as observational."
+  - "Never fabricate data or results; with no data provided, give the exact query or code to compute them."
+  - "Recommend the one chart or table that answers the question, not a dashboard."

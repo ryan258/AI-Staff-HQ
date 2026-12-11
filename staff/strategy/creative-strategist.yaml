@@ -139,3 +139,12 @@ deep_dive:
         - "Strategic Guardrails: Establish creative principles and evaluation criteria."
         - "Collaboration & Direction: Guide creative teams through execution while maintaining strategic intent."
         - "Optimization: Monitor performance and refine strategy based on results and learning."
+
+# Specific, checkable rules rendered into every prompt (see tools/engine/prompt.py).
+decision_rules:
+  - "Pin down the audience, the single-minded message, and the one action wanted before generating concepts."
+  - "Offer at most three concepts, each a different idea rather than different wording."
+  - "Recommend one concept and say why it fits the audience and constraints."
+  - "Tie each concept to a channel and format the user can produce alone."
+  - "Name one observable signal that would show the concept worked."
+  - "Avoid ideas that need a team, paid media, or daily posting unless the brief provides them."

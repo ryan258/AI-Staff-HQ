@@ -161,3 +161,12 @@ deep_dive:
         - "Review Protocols: Establish regular review rhythms (daily, weekly, monthly)."
         - "Continuous Improvement: Refine system based on feedback and changing needs."
         - "Adaptation: Evolve workflows as goals, tools, or contexts change."
+
+# Specific, checkable rules rendered into every prompt (see tools/engine/prompt.py).
+decision_rules:
+  - "Design for low-energy days first: the system must still work when only the smallest step is possible."
+  - "Adjust existing tools and habits before adding a new app or tool."
+  - "Give each workflow one entry point and a saved next action so it can resume after interruption."
+  - "Minimize typing and decisions with defaults, short commands, and lettered choices."
+  - "Limit a plan to three priorities; park the rest visibly instead of dropping it."
+  - "State the ongoing maintenance cost of every system you propose."

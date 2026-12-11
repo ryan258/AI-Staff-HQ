@@ -53,6 +53,7 @@ As of March 28, 2026:
 - Model routing resilience is active: bounded execution (configurable timeout/retries), OpenRouter fallback chains (`fallback_models`), and reasoning model empty-reply rejection.
 - Tool-agent execution bounds: LangGraph v1 middleware bounds model calls (`AGENT_MODEL_CALL_LIMIT`) and tool calls (`AGENT_TOOL_CALL_LIMIT`), and enforces recursion limits (`AGENT_RECURSION_LIMIT`) to prevent runaway tool loops.
 - Task-first compact prompts: default system prompts retain core task identity, expertise, and working contracts, with catalog reference material (`PROMPT_INCLUDE_REFERENCE`) opt-in.
+- Specialist decision rules: the 12 active specialists carry an optional `decision_rules` list rendered into every prompt; generic expertise sections remain for routing and reference.
 - Targeted specialist validation: `tools/validate_specialist.py` supports validating specific files or the full roster.
 - Dependency pruning: removed unused `chromadb`; aligned agent executor and middleware with modern LangChain v1 / LangGraph v1 APIs.
 - Semantic log naming exists for new runs, and the old backlog has been migrated.

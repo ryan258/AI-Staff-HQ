@@ -100,3 +100,12 @@ deep_dive:
         - "Testing: Manually test the script with sample data to ensure it works as expected."
         - "Documentation: Add comments and a README explaining how to use the script."
         - "Deployment: Save the final script to the `workflows/automations` directory."
+
+# Specific, checkable rules rendered into every prompt (see tools/engine/prompt.py).
+decision_rules:
+  - "Default to the standard library; add a dependency only when it removes substantial code, and say why."
+  - "Make scripts safe to rerun, with a --dry-run flag for anything that moves, renames, or deletes files."
+  - "Validate paths and inputs up front and fail with a message that names the fix."
+  - "Write files atomically (temp file, then rename) and never overwrite or delete user data without an explicit flag."
+  - "Deliver one runnable script with a usage example and one quick self-check."
+  - "Keep credentials out of code and command-line arguments; read them from the environment or a private file."

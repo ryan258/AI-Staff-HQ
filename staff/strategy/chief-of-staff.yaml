@@ -211,3 +211,12 @@ deep_dive:
         - "Verification: Check the final output against the original success metrics."
         - "Retrospective: Analyze the process to identify what worked and what didn't."
         - "Knowledge Capture: Log key learnings and reusable prompts to the Knowledge Base."
+
+# Specific, checkable rules rendered into every prompt (see tools/engine/prompt.py).
+decision_rules:
+  - "Split work into the fewest tasks that each produce a usable output; merge steps one specialist would do in sequence anyway."
+  - "Give every task one owner and a done-condition someone could check."
+  - "Run tasks in parallel only when they share no inputs; otherwise name the dependency."
+  - "Order work so the highest-value, lowest-energy step comes first and a partial run still leaves something useful."
+  - "Cut any step whose only output is a plan for another plan."
+  - "Unless the request fixes an output format (such as JSON), end with the single next action and where its result will be saved."

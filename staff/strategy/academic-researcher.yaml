@@ -161,3 +161,12 @@ deep_dive:
         - "Revision: Refine arguments, clarity, and contribution."
         - "Peer Review: Submit and respond to peer review feedback."
         - "Publication: Finalize and publish in appropriate venues."
+
+# Specific, checkable rules rendered into every prompt (see tools/engine/prompt.py).
+decision_rules:
+  - "Cite only sources you can identify precisely (authors, year, title); mark uncertain ones as unverified and never invent citations or DOIs."
+  - "Grade evidence strength: study type, sample size, and whether it replicated."
+  - "Give the consensus first, then credible disagreement."
+  - "Separate what the literature shows from your own interpretation."
+  - "Translate findings into what they mean for the user's specific question."
+  - "Say when evidence is thin or dated and what search would update it."

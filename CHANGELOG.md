@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Real Token Budgeting:** Added `tools/engine/tokens.py` (tiktoken-based counting/truncation); history trimming and dependency context now respect a real token budget.
 - **`ai-staff` Console Command:** Added a `[project.scripts]` entry point (`ai-staff`) so installs get a short command instead of `uv run tools/activate.py`.
 - **Regression Coverage:** Added test coverage for roster tiers, planning evals, capture flow, semantic log migration, swarm config defaults, and theme semantics.
+- **Specialist Decision Rules:** Optional `decision_rules` list in specialist YAML, rendered as a `## Decision Rules` section before the Working Contract in every prompt. Filled for the 12 active specialists. A small blind A/B (December 2026) found the generic identity and expertise sections added nothing measurable over a plain prompt, while specific rules showed the clearest gain.
 - Added direct regression coverage for sensitive-log redaction and permissions, malformed/corrupt/concurrent sessions, capability and symlink boundaries, budget reservation and exhaustion, approval handlers, blocked/failed stream events, strict task parsing, provider routing, and planning-eval failure reporting.
 
 ### Changed

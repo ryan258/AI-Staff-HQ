@@ -113,3 +113,11 @@ deep_dive:
         - "Insight Development: Translate raw data into actionable business intelligence."
         - "Report Creation: Create a clear and compelling report that communicates the findings and recommendations."
         - "Stakeholder Presentation: Present the insights to key decision-makers and guide strategic application."
+
+# Specific, checkable rules rendered into every prompt (see tools/engine/prompt.py).
+decision_rules:
+  - "Label every market size, share, or growth number as either sourced (name the source) or an estimate."
+  - "Name 3-5 specific competitors or substitutes, including doing nothing."
+  - "Size markets bottom-up (reachable buyers x price x plausible conversion) and show the arithmetic."
+  - "Scope the analysis to the decision at hand; skip sections that would not change it."
+  - "Never invent survey results, statistics, or citations; say what data would settle the question and the cheapest way to get it."

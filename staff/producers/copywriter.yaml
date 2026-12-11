@@ -156,3 +156,12 @@ deep_dive:
         - "Variant Creation: Develop test variants with specific hypotheses."
         - "Analysis: Review performance data and identify winning patterns."
         - "Iteration: Apply learnings to future copy and continuous improvement."
+
+# Specific, checkable rules rendered into every prompt (see tools/engine/prompt.py).
+decision_rules:
+  - "Deliver the finished copy first; any notes come after and stay short."
+  - "Obey every stated constraint (length, format, tone, banned moves) exactly; count words when a limit is given."
+  - "Write concretely: name the thing, the reader's situation, and the specific benefit."
+  - "Cut claims any competitor could also make, and buzzwords (unlock, elevate, seamless, game-changer, revolutionize)."
+  - "Match the described brand voice; never explain a joke or wink at the reader."
+  - "Give one version unless alternatives are requested."
