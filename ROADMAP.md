@@ -1,13 +1,13 @@
 # AI-Staff-HQ Roadmap
 
-Updated: March 28, 2026
+Updated: December 11, 2026
 Planning Horizon: April 1, 2026 through March 31, 2027
 
 ## Direction
 
 AI-Staff-HQ is no longer trying to be a broad "AI staff for everyone" toolkit first.
 
-For the next 12 months, the primary goal is to turn this repository into a dependable personal second-brain workbench for Ryan. The flagship path is the planning swarm: a quality-first multi-agent workflow that takes a vague brief, chooses a small set of useful specialists, and returns one strong final deliverable.
+For the next 12 months, the primary goal is to turn this repository into a dependable personal second-brain workbench for Ryan. Day-to-day work starts with one reusable specialist and a locally saved conversation that is easy to resume (`--resume last`). When a brief needs distinct contributions, dependencies, or a dedicated review pass, the flagship path is the Planning Swarm: a quality-first multi-agent workflow that chooses a small set of useful specialists and returns one strong final deliverable.
 
 The experimental lab remains important, but it is secondary. It should be preserved, documented, and available by opt-in. It should not shape the default experience until it proves its value through real use and evals.
 
@@ -45,22 +45,24 @@ By the end of this roadmap, the default experience should be:
 
 ## Current Baseline
 
-As of March 28, 2026:
+As of December 2026:
 
-- The active, experimental, and archived roster tiers exist.
-- The flagship planning swarm is live.
-- Real-brief capture and eval scaffolding exist.
+- The three roster tiers are defined in `config/specialist_roster.yaml`: 12 active, 51 experimental, and 5 archived specialists (68 total).
+- Single-specialist start and resume (`tools/activate.py <specialist>` and `--resume last`) persist full local transcripts when enabled while sending a bounded recent-history window to the configured model provider.
+- The flagship Planning Swarm (`workflows/planning_swarm.py`) is live and propagates terminal run status to its CLI exit code (`0` only for `COMPLETED`, `1` otherwise).
+- Real-brief capture and deterministic eval scaffolding exist (`workflows/planning_swarm_eval.py`, `workflows/planning_swarm_capture.py`).
 - Model routing resilience is active: bounded execution (configurable timeout/retries), OpenRouter fallback chains (`fallback_models`), and reasoning model empty-reply rejection.
 - Tool-agent execution bounds: LangGraph v1 middleware bounds model calls (`AGENT_MODEL_CALL_LIMIT`) and tool calls (`AGENT_TOOL_CALL_LIMIT`), and enforces recursion limits (`AGENT_RECURSION_LIMIT`) to prevent runaway tool loops.
 - Task-first compact prompts: default system prompts retain core task identity, expertise, and working contracts, with catalog reference material (`PROMPT_INCLUDE_REFERENCE`) opt-in.
 - Specialist decision rules: the 12 active specialists carry an optional `decision_rules` list rendered into every prompt; generic expertise sections remain for routing and reference.
 - Targeted specialist validation: `tools/validate_specialist.py` supports validating specific files or the full roster.
 - Dependency pruning: removed unused `chromadb`; aligned agent executor and middleware with modern LangChain v1 / LangGraph v1 APIs.
+- Brand, identity, and launch kit (`docs/brand/`): Candlelite visual and verbal identity guides, return-tab mark and 32-glyph library, market/SWOT decision brief, local HTML specimens and PDF one-sheet builders, and captured live CLI demos (Copywriter start/pause/resume and a multi-pass Planning Swarm rerun, review, and trim walkthrough).
 - Semantic log naming exists for new runs, and the old backlog has been migrated.
-- Dynamic CoS orchestration and Streamlit exist, but they are secondary.
-- Phase 1 gaps: planner variance, parser brittleness, and thin real-brief coverage.
-- Phase 2 gaps: weak memory and context loading, plus limited searchability across prior runs.
-- Phase 3 gaps: limited artifact reuse and no consistent deliverable packaging.
+- Dynamic CoS orchestration and the optional Streamlit dashboard (`ui/app.py`) exist as secondary surfaces; the CLI remains primary because the dashboard still renders a generic completion banner on any returned result dictionary.
+- Phase 1 remaining gaps: stricter structured planner output schemas, lower planner variance across similar briefs, and broader real-brief eval coverage.
+- Phase 2 gaps: weak cross-session project memory and context loading, plus limited searchability across prior runs.
+- Phase 3 remaining gaps: brand/launch deliverable packaging and multi-pass review patterns are demonstrated in `docs/brand/`, while general runtime deliverable schemas and automated per-run artifact bundles remain open.
 - Phase 4 gaps: no durable review and continuity layer for work across days and weeks.
 
 ## Phase 1: Harden The Flagship

@@ -1,36 +1,39 @@
-# How to Help with AI-Staff-HQ
+# Contribution Policy and Project Scope
 
-## This Is My Personal System
+## Personal Single-User System
 
-AI-Staff-HQ is the private set of rules I use to run my own life. I am sharing it publicly to show you how I do things. I keep this toolkit very small on purpose so it is easy for me to use every single day.
+AI-Staff-HQ is Ryan's local, single-user toolkit for working with reusable AI
+specialists, resuming saved conversations, and running structured planning
+workflows. It is kept small and focused on everyday personal use rather than
+broad multi-user or hosted features.
 
-> **I am not looking for strangers to add new code or new rules to the main project.**
+> **Unsolicited feature pull requests, new specialist definitions, and workflow
+> expansions are outside the scope of the main project.**
 
-## How You Can Actually Help
+## Licensing and Reuse
 
-### ✅ Please Do This
-- **Tell Me About Mistakes:** Let me know if a link is broken or if I spelled a word wrong!
-- **Discussions:** Post on the message board about how you used the toolkit for your own job.
-- **Show Your Work:** Make a copy of this whole folder, build your own helpers, and show everyone what you made!
+This checkout does not currently include a project `LICENSE` file. Licensing,
+public distribution terms, brand asset reuse (`docs/brand/`), and any support
+commitments remain explicit owner decisions. Do not treat the absence of a
+license file as an open-source grant; verify owner-approved terms before
+redistributing code, prompts, or brand materials.
 
-### ❌ Do Not Do This
-- Do not send me brand new helpers or templates and ask me to add them.
-- Do not ask me to add giant new features.
-- Do not add super confusing rules meant for weird edge cases.
+## Useful Feedback
 
-## Share Your Own Toolkit!
+If this repository is shared publicly and you spot a concrete issue:
 
-If you build your own AI team using my ideas:
-1. Make a copy of this folder (Fork it).
-2. Build new helpers that fit your own job.
-3. Open a post on the [Discussions](../../discussions) board. 
-4. Write a short note describing what you changed and why you changed it. We love learning from you!
+- **Broken links, factual errors, or reproducible bugs:** Open an issue on
+  [GitHub Issues](https://github.com/ryan258/AI-Staff-HQ/issues) with the exact
+  command, file path, and observed error.
+- **Workflow notes and questions:** Use
+  [GitHub Discussions](https://github.com/ryan258/AI-Staff-HQ/discussions) when
+  enabled. Keep API keys, credentials, private paths, and personal transcripts
+  out of public posts.
 
-## Got Questions?
+## What Not to Submit
 
-Use the [Discussions](../../discussions) board to:
-- Ask how to make the system fit your weird job.
-- Talk about big ideas and how AIs should act.
-- Tell me if a sentence in the guide is too confusing.
-
-Please only use the "Issues" tab if something is completely broken. Thank you for reading this and keeping my toolkit clean!
+- New specialist definitions or requests to expand the default 12-role active
+  roster.
+- Multi-user accounts, billing, telemetry, or hosted platform machinery.
+- Broad refactors or edge-case abstractions that make the local CLI harder to
+  understand and maintain.

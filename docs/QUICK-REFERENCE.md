@@ -40,9 +40,14 @@ The list lives in `config/specialist_roster.yaml`.
 | Productivity Architect | Techies |
 | Quality Control Specialist | Techies |
 
-The other 56 helpers are **experimental**. They still work, but you turn them on yourself. See them with `uv run tools/activate.py --list --tier experimental`.
+The remaining 56 definitions are split into **51 experimental** (opt-in) and **5 archived** (preserved for reference). List them from the CLI:
 
-## 🏢 Your Whole Team: 68 Helpers (12 active + 56 experimental)
+```bash
+uv run tools/activate.py --list --tier experimental
+uv run tools/activate.py --list --tier archived
+```
+
+## 🏢 Your Whole Team: 68 Specialists (12 active + 51 experimental + 5 archived)
 
 ### 🎯 The Boss
 **Chief of Staff** - Helps you run big projects and tells the other helpers what to do.
@@ -61,8 +66,8 @@ Smart helpers who do research and tell you what to do next.
 | **Learning Scientist** | Teaching people how to learn | `staff/strategy/learning-scientist.yaml` |
 | **Ethicist** | Figuring out what is right and wrong | `staff/strategy/ethicist.yaml` |
 | **Alchemist** | Mixing crazy ideas together | `staff/strategy/alchemist.yaml` |
-| **Cartographer Invisible** | Finding things no one else sees | `staff/strategy/cartographer-invisible.yaml` |
-| **Etymologist Decay** | Looking at how words change | `staff/strategy/etymologist-decay.yaml` |
+| **Cartographer Invisible** _(archived)_ | Finding things no one else sees | `staff/strategy/cartographer-invisible.yaml` |
+| **Etymologist Decay** _(archived)_ | Looking at how words change | `staff/strategy/etymologist-decay.yaml` |
 | **Scenario Planner** | Guessing the future | `staff/strategy/scenario-planner.yaml` |
 
 ### 🎨 The Makers (15 helpers)
@@ -94,7 +99,7 @@ Helpers who know how to sell stuff and get you famous.
 | **Social Media Strategist** | Getting fans on social media | `staff/commerce/social-media-strategist.yaml` |
 | **SEO Specialist** | Helping people find you on Google | `staff/commerce/seo-specialist.yaml` |
 | **Conversion Optimizer** | Getting more people to click "buy" | `staff/commerce/conversion-optimizer.yaml` |
-| **Customer Acquisition** | Finding brand new customers | `staff/commerce/customer-acquisition-specialist.yaml` |
+| **Customer Acquisition Specialist** | Finding brand new customers | `staff/commerce/customer-acquisition-specialist.yaml` |
 | **Influencer Strategist** | Adding famous internet friends | `staff/commerce/influencer-strategist.yaml` |
 | **Pricing Strategist** | Deciding how much to charge | `staff/commerce/pricing-strategist.yaml` |
 | **Commercial Real Estate Analyst** | Buying big buildings | `staff/commerce/commercial-real-estate-analyst.yaml` |
@@ -113,12 +118,12 @@ Computer helpers who build machines and keep things safe.
 | **Productivity Architect** | Making your work day faster | `staff/tech/productivity-architect.yaml` |
 | **Toolmaker** | Building custom tools just for you | `staff/tech/toolmaker.yaml` |
 | **Operations Manager** | Making sure everything runs smoothly | `staff/tech/operations-manager.yaml` |
-| **Quality Control** | Checking for bugs and mistakes | `staff/tech/quality-control-specialist.yaml` |
-| **Cybersecurity** | Keeping the hackers away | `staff/tech/cybersecurity-specialist.yaml` |
+| **Quality Control Specialist** | Checking for bugs and mistakes | `staff/tech/quality-control-specialist.yaml` |
+| **Cybersecurity Specialist** | Keeping the hackers away | `staff/tech/cybersecurity-specialist.yaml` |
 | **Supply Chain Coordinator** | Moving boxes from place to place | `staff/tech/supply-chain-coordinator.yaml` |
 | **Handyman** | Fixing things that are broken | `staff/tech/handyman.yaml` |
-| **Infinite Looper** | Doing things over and over until perfect | `staff/tech/infinite-looper.yaml` |
-| **Irony Detector** | Finding sarcasm | `staff/tech/irony-detector.yaml` |
+| **Infinite Looper** _(archived)_ | Doing things over and over until perfect | `staff/tech/infinite-looper.yaml` |
+| **Irony Detector** _(archived)_ | Finding sarcasm | `staff/tech/irony-detector.yaml` |
 
 ### 🌿 The Life Helpers (9 helpers)
 Helpers to keep you healthy, happy, and calm.
@@ -133,7 +138,7 @@ Helpers to keep you healthy, happy, and calm.
 | **Active Imagination Guide** | Looking deep inside your mind | `staff/health-lifestyle/active-imagination-guide.yaml` |
 | **Humanist** | Becoming the best person you can be | `staff/health-lifestyle/humanist.yaml` |
 | **Shadow Worker** | Looking at the dark parts of your mind | `staff/health-lifestyle/shadow-worker.yaml` |
-| **Xenobiologist** | Thinking exactly like an alien | `staff/health-lifestyle/xenobiologist.yaml` |
+| **Xenobiologist** _(archived)_ | Thinking exactly like an alien | `staff/health-lifestyle/xenobiologist.yaml` |
 
 ### 📚 The Smart Folks (8 helpers)
 Helpers who studied hard in law and money school.

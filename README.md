@@ -7,7 +7,8 @@ repeated explanation and an easy way to resume.
 
 Start with one specialist. Use the Planning Swarm when task dependencies or
 separate specialist contributions justify orchestration. The default active
-roster contains 12 specialists; the full library contains 68. Selection lives in
+roster contains 12 specialists; the full library contains 68 (12 active,
+51 experimental, and 5 archived). Selection lives in
 [config/specialist_roster.yaml](config/specialist_roster.yaml).
 
 ## Start or resume
@@ -117,8 +118,14 @@ Ryan when needed; coding assistants follow [AGENTS.md](AGENTS.md).
 
 - [Getting started](GETTING-STARTED.md): setup, optional dashboard, external chat,
   and creating a specialist.
-- [Specialist directory](staff/README.md): the full library.
+- [Quick reference](docs/QUICK-REFERENCE.md): task-to-specialist cheat sheet and
+  roster tier overview.
+- [Specialist library](staff/README.md): department directories and YAML files.
 - [Workflow guide](workflows/README.md): available workflow material.
-- [Planning evals](docs/planning_swarm_evals.md): focused fixture checks.
+- [Planning evals](docs/planning_swarm_evals.md): focused fixture checks and
+  live capture notes.
+- [Brand and marketing kit](docs/brand/README.md): visual and verbal identity,
+  usage guides, market position, local specimens, and captured CLI demos.
+- [Release checklist](docs/FINALIZE.md): owner review and public rollout steps.
 - [Contribution policy](docs/CONTRIBUTING.md): scope of this personal project.
 - [Historical material](archive/README.md): earlier designs and status records.

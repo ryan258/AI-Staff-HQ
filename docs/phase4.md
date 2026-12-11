@@ -1,12 +1,16 @@
-# Phase 4: Autonomous Swarm & Interface
+# Phase 4: Orchestration & Optional Dashboard
 
-This phase delivers executable multi-agent workflows (LangGraph) and a browser UI for running them.
+This guide covers multi-agent orchestration entrypoints (Planning Swarm and fixed/dynamic LangGraph workflows) and the optional local Streamlit dashboard.
+
+Start with a single specialist (`uv run tools/activate.py <specialist>`) when one role can handle the job. Use orchestration when distinct contributions, dependencies, or a separate review pass justify additional model calls. All requests go to your configured external model provider.
 
 ## What’s Included
-- `orchestrator/graph_runner.py` — helper for building LangGraph workflows with approvals, logging, and agent caching.
-- `workflows/planning_swarm.py` — flagship planning swarm built on `SwarmRunner` and the active roster.
-- `workflows/graphs/strategy_tech_handoff.py` — Strategy → Tech → Executive Brief graph (market-analyst → software-architect → chief-of-staff).
-- `ui/app.py` — Streamlit dashboard to launch the graph and view results.
+- `workflows/planning_swarm.py` — flagship Planning Swarm built on `SwarmRunner` (`orchestrator/swarm_runner.py`) and the 12-role active roster.
+- `orchestrator/graph_runner.py` — helper for building LangGraph workflows with approvals, semantic run logging, and agent caching.
+- `workflows/graphs/strategy_tech_handoff.py` — Strategy → Tech → Executive Brief graph (`market-analyst` → `software-architect` → `chief-of-staff`).
+- `workflows/graphs/strategic_planning.py` — Strategy → Creative → Executive Brief graph (`market-analyst` → `creative-strategist` → `chief-of-staff`).
+- `workflows/graphs/cos_orchestration.py` and `workflows/graphs/code_feature.py` — importable dynamic Chief of Staff and feature-planning graphs (with built-in demos).
+- `ui/app.py` — optional local Streamlit dashboard for running supported workflows and viewing execution logs.
 
 ## Install (with optional extras)
 ```bash
@@ -21,8 +25,10 @@ uv sync --extra ui
 ```bash
 uv run workflows/planning_swarm.py "Turn this vague idea into a plan"
 ```
-- Uses the active roster by default.
-- Pass `--experimental` to opt into the experimental tier.
+- Uses the active roster (`config/specialist_roster.yaml`) by default; pass `--experimental` to opt into the experimental tier.
+- Common flags: `--max-parallel`, `--budget`, `--model`, `--temperature`, `--require-approval`, `--no-auto-approve`, `--verbose`, and `--stream`.
+- Exit status is `0` only when the run reaches `COMPLETED`; failed, blocked, or unrecognized terminal states exit with `1`. Review output against your task criteria before relying on it.
+- See the [captured live Planning Swarm walkthrough](brand/planning-swarm.html) for an example of a live rerun, review pass, and editing pass.
 
 ## Evaluate the flagship swarm
 ```bash
@@ -42,12 +48,12 @@ uv run workflows/graphs/strategy_tech_handoff.py "Build an AI fitness coach app"
 - Tool-using agents execute via modern `langchain.agents.create_agent` (LangGraph v1) with execution bounds (`AGENT_MODEL_CALL_LIMIT`, `AGENT_TOOL_CALL_LIMIT`, `AGENT_RECURSION_LIMIT`).
 - Logs: `logs/graphs/<workflow>__<brief>__<run_id>.json`.
 
-## Run the Streamlit UI
+## Run the optional Streamlit UI
 ```bash
 uv run streamlit run ui/app.py
 ```
-- Configure auto-approval, model override, temperature, and experimental staff in the sidebar.
-- Start the Strategy → Tech graph from the main panel and view step logs inline.
+- Select **Flagship Planning Swarm** or one of the graph workflows, then configure auto-approval, model override, temperature, and experimental staff in the sidebar.
+- The CLI remains the primary workflow surface. The current dashboard displays a generic run-complete banner whenever a workflow returns a result dictionary, even if a Planning Swarm run reported a blocked or failed status—inspect the raw result status and execution log before treating an output as completed.
 
 ## Extend with new graphs
 1) Start with `build_state_graph()` from `orchestrator/graph_runner.py`.

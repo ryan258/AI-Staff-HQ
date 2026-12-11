@@ -1,29 +1,67 @@
-# Final Launch To-Do List
+# Release and Public Rollout Checklist
 
-Use this simple list to finish the last few chores before showing AI-Staff-HQ to the whole world!
+Use this checklist before sharing an updated snapshot of AI Staff HQ publicly.
+The current positioning, visual identity, and launch copy live in the
+[brand and marketing kit](brand/README.md) (superseding the earlier March 2026
+drafts in `meta/`).
 
-## 1. Setting Up GitHub (Priority 5.1)
-- Click **Settings → General** on the GitHub page.
-- Change the description to:  
-  `My personal AI system showing how to build an AI team from scratch. This isn't software—it's a whole new way to think.`
-- Add these search tags:  
-  `ai-workflows`, `prompt-engineering`, `personal-knowledge-management`, `ai-orchestration`, `cognitive-infrastructure`, `llm-workflows`, `ai-productivity`, `systematic-thinking`.
+## 1. Confirm Owner Decisions First
 
-## 2. Publish & Share (Priority 5.3)
-- Post the article named `meta/articles/ai-staff-hq-launch.md` on your blog or LinkedIn.
-- Put the three square pictures from `meta/assets/` on your social media sites.
-- After you post them, put a check mark next to “Shared on social media” in the `polish.md` file.
+Review [SWOT priority actions](brand/02-swot.md#priority-actions) and the
+[distribution checklist](brand/05-marketing.md#review-before-distribution):
 
-## 3. Checking for Mistakes (Priority 5.4)
-Run these commands in your terminal to make sure you didn't break any links or misspell anything:
-- **Link check:** `npx markdown-link-check README.md`
-- **Spell check:** `npx cspell "README.md" "docs/**/*.md" "meta/**/*.md" "polish.md"`
-- **Code validation:** Run this to make sure your yaml files aren't broken:  
-  `uv run python -c "import yaml, pathlib; [yaml.safe_load(p.read_text()) for p in pathlib.Path('.').rglob('*.yaml')]"`
-- Make sure to check the boxes in `polish.md` when you finish!
+- Confirm public repository visibility, intended destination links, and approved
+  byline or contact details.
+- Decide whether to add a tracked `LICENSE` file and clarify any reuse terms for
+  code, specialist YAML definitions, and `docs/brand/` assets (see
+  [CONTRIBUTING.md](CONTRIBUTING.md)).
+- Keep expectations proportional to a personal, single-user project with no
+  external support SLA.
 
-## 4. Save and Upload
-- Check your git status (`git status`).
-- Save your work, send it to the internet, and add a shiny version sticker. Use the version number from `pyproject.toml` (for example `git tag v0.2.0 && git push --tags`).
+## 2. Align GitHub Repository Metadata
 
-Keep this list where you can see it so you don’t forget anything important! You can copy it again the next time you launch a huge update.
+From [Marketing and launch kit — GitHub profile and README copy](brand/05-marketing.md#github-profile-and-readme-copy):
+
+- **About description:**
+  `A local toolkit for working with reusable AI specialists, resuming saved conversations, and running structured planning workflows.`
+- **Topics:**
+  `ai-workflows`, `llm-workflows`, `personal-productivity`, `python`, `langgraph`, `cli`
+- **Social preview image:**
+  Upload [`docs/brand/assets/campaign/social-preview.png`](brand/assets/campaign/social-preview.png) (`1200 × 630`).
+
+## 3. Review Launch and Demo Materials
+
+- **Local HTML specimens:** Open [`docs/brand/index.html`](brand/index.html),
+  [`docs/brand/launch.html`](brand/launch.html), and
+  [`docs/brand/planning-swarm.html`](brand/planning-swarm.html) to verify copy,
+  captions, and replay videos.
+- **Handout PDF:** Check [`docs/brand/one-sheet.pdf`](brand/one-sheet.pdf) if
+  distributing a printable overview.
+- **Channel copy:** Adapt announcement, social, community, or email drafts from
+  [`docs/brand/05-marketing.md`](brand/05-marketing.md). Keep the setup
+  prerequisites (`Python 3.12+`, `uv`, provider key) and external model-provider
+  disclosure adjacent to any quickstart invitation.
+- **Privacy check:** Ensure no API keys, `.env` contents, personal home paths,
+  or private `~/.ai-staff-hq/sessions/` transcripts appear in shared captures.
+
+## 4. Run Pre-Release Verification
+
+Run these deterministic local checks from the repository root:
+
+```bash
+# Validate all specialist YAML definitions against the schema and roster
+uv run tools/validate_specialist.py
+
+# Replay deterministic Planning Swarm parsing and routing fixtures
+uv run workflows/planning_swarm_eval.py
+```
+
+Confirm roster counts (`12 active`, `51 experimental`, `5 archived` in
+[`config/specialist_roster.yaml`](../config/specialist_roster.yaml)) and exact
+CLI commands match [`README.md`](../README.md) and
+[`GETTING-STARTED.md`](../GETTING-STARTED.md).
+
+## 5. Tag and Push Only When Ready
+
+After reviewing `git status` and `git log`, push or tag a release only as an
+explicit owner action using the version in [`pyproject.toml`](../pyproject.toml).

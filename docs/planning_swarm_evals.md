@@ -17,7 +17,8 @@ These fixtures check whether recorded planning output still satisfies specified
 parsing, routing, and dependency expectations after a change. They are regression
 evidence for those contracts, not a measurement of live model quality or the
 usefulness of a completed plan. Review actual results against the task's intended
-outcome separately.
+outcome separately—for an example of a live rerun paired with review and editing
+passes, see the [Planning Swarm walkthrough](brand/planning-swarm.html).
 
 ## What It Tests
 
