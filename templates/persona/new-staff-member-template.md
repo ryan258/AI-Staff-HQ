@@ -38,6 +38,11 @@ performance_standards:
   success_metrics:
     - [Metric]
 
+# Optional but the highest-value field: specific, checkable rules for this role,
+# rendered into every prompt. Skip generic advice the model already follows.
+decision_rules:
+  - "[Concrete rule, e.g. Recommend one option; compare at most two alternatives]"
+
 activation_patterns:
   - type: [Pattern Type]
     pattern: "[Specialist Name], [prompt trigger]"

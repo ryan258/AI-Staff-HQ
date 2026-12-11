@@ -22,6 +22,7 @@ class PromptBuilder:
             self._build_capabilities_section(),
             self._build_workflow_section(),
             self._build_standards_section(),
+            self._build_decision_rules_section(),
         ]
         if include_reference:
             sections.extend([
@@ -41,6 +42,17 @@ class PromptBuilder:
             f"Role: {identity.role}\n"
             f"Communication: {identity.communication_style}\n\n"
             f"Expertise:\n{self._format_list(identity.expertise)}"
+        )
+
+    def _build_decision_rules_section(self) -> str:
+        """Role-specific rules; placed late in the prompt for recency."""
+        rules = self.specialist.decision_rules
+        if not rules:
+            return ""
+        return (
+            "## Decision Rules\n\n"
+            "Apply the rules that bear on this request:\n"
+            f"{self._format_list(rules)}"
         )
 
     def _build_response_contract(self) -> str:

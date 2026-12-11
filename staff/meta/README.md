@@ -285,6 +285,7 @@ If you customize Morphling:
 - `activation_patterns` changes suggested trigger language
 - `performance_standards` changes evaluation criteria
 - `deep_dive` changes deliverables and knowledge framing
+- `decision_rules` adds specific, checkable rules to every prompt; this is the field most likely to change output quality
 
 Validate after edits:
 

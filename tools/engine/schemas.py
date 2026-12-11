@@ -90,10 +90,21 @@ class SpecialistSchema(BaseModel):
     activation_patterns: List[ActivationPattern]
     performance_standards: PerformanceStandards
     deep_dive: Optional[DeepDive] = None
+    # Specific, checkable rules for this role. The persona A/B (Dec 2026) found
+    # these, not identity or generic expertise lists, are what changes output.
+    decision_rules: Optional[List[str]] = None
 
     model_config = {
         'extra': 'allow'  # Allow additional top-level fields
     }
+
+    @field_validator('decision_rules')
+    @classmethod
+    def validate_decision_rules(cls, v: Optional[List[str]]) -> Optional[List[str]]:
+        """Each rule must be a non-blank sentence."""
+        if v is not None and any(not rule.strip() for rule in v):
+            raise ValueError("decision_rules entries must be non-blank strings")
+        return v
 
     @field_validator('version')
     @classmethod

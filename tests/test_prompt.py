@@ -140,3 +140,36 @@ def test_reference_mode_restores_catalog_without_changing_specialist_data(specia
     assert len(compact) < len(reference)
     assert specialist.model_dump() == original
     assert builder.build_system_prompt() == compact
+
+
+def test_decision_rules_render_before_working_contract(specialist_data):
+    """Specific decision rules are the part of a briefing that measurably
+    changes output, so they appear in the default prompt near the contract."""
+    specialist_data["decision_rules"] = [
+        "State the cost floor before proposing a price.",
+        "Recommend one option; compare at most two alternatives.",
+    ]
+    prompt = PromptBuilder(SpecialistSchema(**specialist_data)).build_system_prompt()
+
+    assert "## Decision Rules" in prompt
+    assert "- State the cost floor before proposing a price." in prompt
+    assert "- Recommend one option; compare at most two alternatives." in prompt
+    assert prompt.index("## Decision Rules") < prompt.index("## Working Contract")
+
+
+def test_decision_rules_also_present_in_reference_mode(specialist_data):
+    specialist_data["decision_rules"] = ["Name the data-loss risk."]
+    prompt = PromptBuilder(SpecialistSchema(**specialist_data)).build_system_prompt(include_reference=True)
+    assert "- Name the data-loss risk." in prompt
+
+
+def test_no_decision_rules_section_without_rules(specialist_data):
+    prompt = PromptBuilder(SpecialistSchema(**specialist_data)).build_system_prompt()
+    assert "## Decision Rules" not in prompt
+
+
+@pytest.mark.parametrize("bad", [[""], ["   "], "one rule as a string"])
+def test_decision_rules_rejects_blank_or_non_list(specialist_data, bad):
+    specialist_data["decision_rules"] = bad
+    with pytest.raises(ValueError):
+        SpecialistSchema(**specialist_data)

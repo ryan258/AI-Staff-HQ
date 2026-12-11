@@ -99,6 +99,9 @@ provide any other specialist definitions the external tool needs.
    whole Markdown template to `.yaml` leaves invalid YAML.
 2. Update the specialist name, role, expertise, capabilities, and other relevant
    fields. The filename provides the slug and the folder provides the department.
+   Spend most of your effort on `decision_rules`: a few specific, checkable rules
+   for the role (for example, "Recommend one option; compare at most two
+   alternatives"). They change output more than the identity or expertise lists.
 3. Validate the new file. For the example path above:
 
    ```bash
