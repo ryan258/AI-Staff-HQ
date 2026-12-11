@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="The live Planning Swarm review and final repair-table plan under 200 words.">
+  <title>Planning Swarm rerun and plan review | AI Staff HQ</title>
+  <link rel="icon" href="assets/marks/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/brand.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="mast">
+    <div class="wrap mast-inner">
+      <a class="mast-logo" href="launch.html#demo" aria-label="AI Staff HQ launch demos"><img src="assets/marks/lockup-primary.svg" width="346" height="64" alt=""></a>
+      <nav class="nav" aria-label="Planning Swarm walkthrough">
+        <a href="launch.html#demo">Back to demos</a>
+        <a href="#brief">Brief</a>
+        <a href="#contributions">Draft</a>
+        <a href="#audit">Reviews</a>
+        <a href="#trim">Trim pass</a>
+        <a href="#plan">Final plan</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main" class="wrap demo-evidence">
+    <div class="section">
+      <p class="kicker">PLANNING SWARM · LIVE RERUN AND REVIEW</p>
+      <h1>Plan a Saturday repair table.</h1>
+      <p>Planning Swarm reran the original brief verbatim, made time for sign-in and turnover, and resolved what opens a waitlist appointment. A final editing pass shortened the verified plan.</p>
+      <p><a href="#plan">Read the final plan</a></p>
+      <p class="state success"><strong>Brief rerun completed.</strong> CLI exit code <code>0</code>. Run ID <code>20261112_194439_96e948f1</code>.</p>
+      <p class="state success"><strong>Initial review completed.</strong> CLI exit code <code>0</code>. Run ID <code>20261112_194611_e61f9868</code>.</p>
+      <p class="state success"><strong>Focused review completed.</strong> CLI exit code <code>0</code>. Run ID <code>20261112_194907_487a64e4</code>.</p>
+      <p class="state success"><strong>Editing pass completed.</strong> CLI exit code <code>0</code>. Run ID <code>20261112_202859_fea75ba3</code>.</p>
+      <p><small>Captured <time datetime="2026-11-12">November 12, 2026</time> using the configured OpenRouter route. The brief is fictional.</small></p>
+    </div>
+
+    <section class="section" id="brief" aria-labelledby="brief-heading">
+      <div class="section-header">
+        <h2 id="brief-heading">The original brief</h2>
+        <blockquote class="demo-quote"><p>Plan a fictional Saturday repair table for 12 visitors. One volunteer has 90 minutes. Each item needs a 10-minute slot. There is no supplies budget. Produce three short contributions: design a feasible workflow and waitlist, write a two-sentence visitor notice based on that workflow, and check both against the brief. Then give a concise final plan with a named role responsible for the first step. Use only the facts in the brief. Leave venue and opening time unconfirmed. Keep each contribution under 90 words and the final plan under 200 words.</p></blockquote>
+      </div>
+      <details class="steps">
+        <summary>Show the command to rerun the brief</summary>
+        <p>Run from the project directory after <a href="../../GETTING-STARTED.md">setup</a>. This starts a new run and sends model requests to your configured provider.</p>
+        <pre><code>uv run workflows/planning_swarm.py --max-parallel 1 --budget 24000 --stream &#x27;Plan a fictional Saturday repair table for 12 visitors. One volunteer has 90 minutes. Each item needs a 10-minute slot. There is no supplies budget. Produce three short contributions: design a feasible workflow and waitlist, write a two-sentence visitor notice based on that workflow, and check both against the brief. Then give a concise final plan with a named role responsible for the first step. Use only the facts in the brief. Leave venue and opening time unconfirmed. Keep each contribution under 90 words and the final plan under 200 words.&#x27;</code></pre>
+      </details>
+    </section>
+
+    <section class="section" id="contributions" aria-labelledby="contributions-heading">
+      <div class="section-header">
+        <h2 id="contributions-heading">First pass · Draft the plan</h2>
+        <p>The task replies below come from the rerun’s log. Chief of Staff combined them into the draft sent to the review pass.</p>
+      </div>
+      <div class="grid">
+        <article class="panel" id="draft-task_1">
+          <h3>Chief of Staff · Design the workflow and waitlist</h3>
+          <p><strong>Assignment.</strong> Design a feasible workflow and waitlist for 12 visitors given one volunteer with 90 minutes and 10-minute slots, no supplies budget.</p>
+          <p><strong>Inputs.</strong> Pass brief.</p>
+          <blockquote class="demo-quote">
+            <p><strong>Excerpt from the live reply</strong></p>
+            <p>One volunteer runs a single repair station for 90 minutes. Nine 10-minute slots serve nine visitors first-come, first-served; three overflow visitors join a numbered waitlist.</p>
+          </blockquote>
+          <details>
+            <summary>Read the full reply</summary>
+            <p><strong>Contribution 1 — Workflow &amp; Waitlist (86 words)</strong><br />
+            One volunteer runs a single repair station for 90 minutes. Nine 10-minute slots serve nine visitors first-come, first-served; three overflow visitors join a numbered waitlist. Each visitor must bring their item and any needed parts/materials (no supplies budget). Volunteer triages at check-in: confirms item fits a 10-minute window, logs name/item, assigns slot or waitlist number. If a slot opens (no-show or early finish), next waitlisted visitor is called. Volunteer works sequentially; no parallel stations.</p>
+            <p><strong>Contribution 2 — Visitor Notice (42 words)</strong><br />
+            &quot;We have nine 10-minute repair slots today; first come, first served. Bring your item and any parts—no supplies provided. Three additional visitors may join a waitlist for openings.&quot;</p>
+            <p><strong>Contribution 3 — Brief Check (68 words)</strong><br />
+            Workflow serves 9 visitors in 90 minutes (9 × 10 = 90), matches single-volunteer constraint, enforces no-supplies rule, and handles 12 visitors via 3-person waitlist. Notice reflects slot count, waitlist, and bring-your-own-parts requirement. Venue and opening time remain unconfirmed. All facts derive solely from the brief.</p>
+            <p><strong>Final Plan (138 words)</strong><br />
+            <strong>Role responsible for first step: Volunteer (as Check-In Coordinator)</strong></p>
+            <ol>
+            <li><strong>Volunteer (Check-In Coordinator)</strong> opens station, posts notice, begins triage: logs each visitor's name, item, and confirms 10-minute feasibility. Assigns slots 1–9 or waitlist numbers 1–3.</li>
+            <li><strong>Volunteer (Repairer)</strong> executes repairs sequentially in 10-minute blocks, calling next visitor at each transition.</li>
+            <li><strong>Volunteer (Waitlist Manager)</strong> monitors no-shows/early finishes; pulls waitlisted visitors in order to fill gaps.</li>
+            <li><strong>Volunteer (Closer)</strong> stops intake at minute 80 (last slot starts), completes final repair by minute 90, informs remaining waitlisted visitors of closure.</li>
+            </ol>
+            <p>No supplies purchased; visitors provide parts. Venue and opening time unconfirmed.</p>
+          </details>
+        </article>
+        <article class="panel" id="draft-task_2">
+          <h3>Copywriter · Write the visitor notice</h3>
+          <p><strong>Assignment.</strong> Write a two-sentence visitor notice based on the designed workflow.</p>
+          <p><strong>Inputs.</strong> Pass brief and Design the workflow and waitlist.</p>
+          <blockquote class="demo-quote">
+            <p><strong>Excerpt from the live reply</strong></p>
+            <p>We have nine 10-minute repair slots on a first-come, first-served basis—bring your item and any needed parts, as no supplies are provided.</p>
+          </blockquote>
+          <details>
+            <summary>Read the full reply</summary>
+            <p>We have nine 10-minute repair slots on a first-come, first-served basis—bring your item and any needed parts, as no supplies are provided. Three additional visitors may join a numbered waitlist for any openings from no-shows or early finishes.</p>
+          </details>
+        </article>
+        <article class="panel" id="draft-task_3">
+          <h3>Chief of Staff · Check the brief constraints</h3>
+          <p><strong>Assignment.</strong> Check both the workflow/waitlist and the visitor notice against the brief constraints (visitor count, time limits, budget, word limits).</p>
+          <p><strong>Inputs.</strong> Pass brief and Design the workflow and waitlist, Write the visitor notice.</p>
+          <blockquote class="demo-quote">
+            <p><strong>Excerpt from the live reply</strong></p>
+            <p>Workflow: 9 slots × 10 min = 90 min (fits volunteer window); serves 9 visitors + 3 waitlisted = 12 total; single volunteer runs all roles sequentially; no supplies budget—visitors bring parts; venue/time unconfirmed.</p>
+          </blockquote>
+          <details>
+            <summary>Read the full reply</summary>
+            <p><strong>Contribution 3 — Brief Check (72 words)</strong></p>
+            <p>Workflow: 9 slots × 10 min = 90 min (fits volunteer window); serves 9 visitors + 3 waitlisted = 12 total; single volunteer runs all roles sequentially; no supplies budget—visitors bring parts; venue/time unconfirmed.<br />
+            Notice (Chief of Staff version): 2 sentences, 42 words, states 9 slots, waitlist of 3, bring-your-own-parts.<br />
+            Notice (Copywriter version): 2 sentences, ~38 words, same facts plus &quot;numbered waitlist&quot; and &quot;no-shows/early finishes&quot; detail.<br />
+            All outputs derive only from brief; word limits met; final plan 138 words with named first-step role.</p>
+          </details>
+        </article>
+        <article class="panel" id="draft-task_4">
+          <h3>Chief of Staff · Draft the final plan</h3>
+          <p><strong>Assignment.</strong> Produce a concise final plan (under 200 words) that includes the workflow summary and names the role responsible for the first step.</p>
+          <p><strong>Inputs.</strong> Pass brief and Design the workflow and waitlist, Check the brief constraints.</p>
+          <blockquote class="demo-quote">
+            <p><strong>Excerpt from the live reply</strong></p>
+            <p>Assigns slots 1–9 or waitlist numbers 1–3.</p>
+          </blockquote>
+          <details>
+            <summary>Read the full reply</summary>
+            <p><strong>Role responsible for first step: Volunteer (as Check-In Coordinator)</strong></p>
+            <ol>
+            <li><strong>Volunteer (Check-In Coordinator)</strong> opens station, posts notice, begins triage: logs each visitor's name, item, and confirms 10-minute feasibility. Assigns slots 1–9 or waitlist numbers 1–3.</li>
+            <li><strong>Volunteer (Repairer)</strong> executes repairs sequentially in 10-minute blocks, calling next visitor at each transition.</li>
+            <li><strong>Volunteer (Waitlist Manager)</strong> monitors no-shows/early finishes; pulls waitlisted visitors in order to fill gaps.</li>
+            <li><strong>Volunteer (Closer)</strong> stops intake at minute 80 (last slot starts), completes final repair by minute 90, informs remaining waitlisted visitors of closure.</li>
+            </ol>
+            <p>No supplies purchased; visitors provide parts. Venue and opening time unconfirmed.</p>
+          </details>
+        </article>
+      </div>
+      <details>
+        <summary>Read the full synthesized draft</summary>
+        <p><strong>Contribution 1 — Workflow &amp; Waitlist (86 words)</strong><br />
+        One volunteer runs a single repair station for 90 minutes. Nine 10-minute slots serve nine visitors first-come, first-served; three overflow visitors join a numbered waitlist. Each visitor must bring their item and any needed parts/materials (no supplies budget). Volunteer triages at check-in: confirms item fits a 10-minute window, logs name/item, assigns slot or waitlist number. If a slot opens (no-show or early finish), next waitlisted visitor is called. Volunteer works sequentially; no parallel stations.</p>
+        <p><strong>Contribution 2 — Visitor Notice (38 words)</strong><br />
+        We have nine 10-minute repair slots on a first-come, first-served basis—bring your item and any needed parts, as no supplies are provided. Three additional visitors may join a numbered waitlist for any openings from no-shows or early finishes.</p>
+        <p><strong>Contribution 3 — Brief Check (72 words)</strong><br />
+        Workflow: 9 slots × 10 min = 90 min (fits volunteer window); serves 9 visitors + 3 waitlisted = 12 total; single volunteer runs all roles sequentially; no supplies budget—visitors bring parts; venue/time unconfirmed. Notice: 2 sentences, ~38 words, states 9 slots, waitlist of 3, bring-your-own-parts. All outputs derive only from brief; word limits met; final plan under 200 words with named first-step role.</p>
+        <p><strong>Final Plan (138 words)</strong><br />
+        <strong>Role responsible for first step: Volunteer (as Check-In Coordinator)</strong></p>
+        <ol>
+        <li><strong>Volunteer (Check-In Coordinator)</strong> opens station, posts notice, begins triage: logs each visitor's name, item, and confirms 10-minute feasibility. Assigns slots 1–9 or waitlist numbers 1–3.</li>
+        <li><strong>Volunteer (Repairer)</strong> executes repairs sequentially in 10-minute blocks, calling next visitor at each transition.</li>
+        <li><strong>Volunteer (Waitlist Manager)</strong> monitors no-shows/early finishes; pulls waitlisted visitors in order to fill gaps.</li>
+        <li><strong>Volunteer (Closer)</strong> stops intake at minute 80 (last slot starts), completes final repair by minute 90, informs remaining waitlisted visitors of closure.</li>
+        </ol>
+        <p>No supplies purchased; visitors provide parts. Venue and opening time unconfirmed.</p>
+      </details>
+    </section>
+
+    <section class="section" id="audit" aria-labelledby="audit-heading">
+      <div class="section-header">
+        <h2 id="audit-heading">Check and revise the draft</h2>
+        <p>The review used the exact draft and original brief. It set an item-only policy and asked for 10 minutes of initial sign-in, a full 10 minutes per appointment, and time between appointments for turnover.</p>
+      </div>
+      <article class="panel">
+        <h3>What the first review caught</h3>
+        <p>The first review fitted seven appointments around sign-in and turnover. Its visitor notice still offered an opening after an early finish.</p>
+        <blockquote class="demo-quote"><p>Five additional visitors may join a numbered waitlist for any openings from no-shows or early finishes.</p></blockquote>
+        <p>An early finish may leave only part of a slot. The focused review limited standby admission to existing full slots freed by a no-show.</p>
+        <details>
+          <summary>Read the first review’s full output</summary>
+          <p><strong>Schedule</strong><br />
+          Minutes 0–10: Volunteer checks in all 12 visitors, triages items for tool-free feasibility, assigns 7 repair slots (first-come, first-served) and 5 waitlist positions.<br />
+          Minutes 10–86: Seven 10-minute repair slots run sequentially with 1-minute turnover between each (6 turnovers × 1 min = 6 min). Slot 1: 10–20; Slot 2: 21–31; Slot 3: 32–42; Slot 4: 43–53; Slot 5: 54–64; Slot 6: 65–75; Slot 7: 76–86. Session ends at minute 86 (within 90-minute window). No further slots; waitlisted visitors informed of closure.<br />
+          Arithmetic: 10 min sign-in + 70 min repairs + 6 min turnover = 86 min ≤ 90 min. Seven visitors served; five join numbered waitlist.</p>
+          <p><strong>Visitor Notice</strong><br />
+          We offer seven 10-minute repair slots on a first-come, first-served basis—bring only your item, as no tools, parts, or supplies are provided and service is limited to diagnosis, advice, and tool-free fixes. Five additional visitors may join a numbered waitlist for any openings from no-shows or early finishes.</p>
+          <p><strong>Owner and First Step</strong><br />
+          Volunteer (Check-In Coordinator) — Opens station at minute 0, posts notice, triages all 12 visitors, logs items, assigns slots 1–7 or waitlist numbers 1–5.</p>
+        </details>
+      </article>
+      <div class="section-header demo-transcript">
+        <h3>What the focused review contributed</h3>
+      </div>
+      <div class="grid">
+        <article class="panel" id="audit-task_1">
+          <h3>Chief of Staff · Check waitlist eligibility</h3>
+          <p><strong>Assignment.</strong> Audit the synthesized draft for conflicting visitor instructions (waitlist openings from early finishes vs. fixed 10-minute slots) and verify schedule arithmetic against the 90-minute constraint with required sign-in, turnover, and closeout periods.</p>
+          <p><strong>Inputs.</strong> Pass brief.</p>
+          <blockquote class="demo-quote">
+            <p><strong>Excerpt from the live reply</strong></p>
+            <p>A waitlisted visitor may take a slot only if the assigned visitor does not appear before that slot begins; early finishes do not create appointments.</p>
+          </blockquote>
+          <details>
+            <summary>Read the full reply</summary>
+            <p><strong>Schedule</strong><br />
+            Minutes 0–10: Volunteer checks in all 12 visitors, triages items for tool-free feasibility, assigns 7 repair slots (first-come, first-served) and 5 waitlist positions.<br />
+            Minutes 10–86: Seven fixed 10-minute slots run sequentially with 1-minute turnover between each (6 turnovers × 1 min = 6 min). Slot 1: 10–20; Slot 2: 21–31; Slot 3: 32–42; Slot 4: 43–53; Slot 5: 54–64; Slot 6: 65–75; Slot 7: 76–86.<br />
+            Minutes 86–90: Closeout. A waitlisted visitor may take a slot only if the assigned visitor does not appear before that slot begins; early finishes do not create appointments.<br />
+            Arithmetic: 10 min sign-in + 70 min repairs + 6 min turnover + 4 min closeout = 90 min. Seven visitors served; five join numbered waitlist.</p>
+            <p><strong>Visitor Notice</strong><br />
+            We offer seven 10-minute repair slots on a first-come, first-served basis—bring only your item, as no tools, parts, or supplies are provided and service is limited to diagnosis, advice, and tool-free fixes. Five additional visitors may join a numbered waitlist for any slot freed by a no-show before that slot begins; early finishes do not create openings.</p>
+            <p><strong>Owner and First Step</strong><br />
+            Volunteer (Check-In Coordinator) — Opens station at minute 0, posts notice, triages all 12 visitors, logs items, assigns slots 1–7 or waitlist numbers 1–5. Venue and opening time unconfirmed; no later session promised.</p>
+          </details>
+        </article>
+        <article class="panel" id="audit-task_2">
+          <h3>Copywriter · Align the visitor notice</h3>
+          <p><strong>Assignment.</strong> Revise the workflow schedule and two-sentence visitor notice to align with QC findings: seven fixed 10-minute slots at minutes 10–20, 21–31, 32–42, 43–53, 54–64, 65–75, 76–86; sign-in minutes 0–10; six 1-minute turnovers; closeout minutes 86–90; five waitlist positions filled only by no-shows before a slot begins; item-only visitor policy; venue and opening time unconfirmed.</p>
+          <p><strong>Inputs.</strong> Pass brief and Check waitlist eligibility.</p>
+          <blockquote class="demo-quote">
+            <p><strong>Excerpt from the live reply</strong></p>
+            <p>We offer seven 10-minute repair slots on a first-come, first-served basis—bring only your item, as no tools, parts, or supplies are provided and service is limited to diagnosis, advice, and tool-free fixes. Five additional visitors may join a numbered waitlist for any slot freed by a no-show before that slot begins; early finishes do not create openings.</p>
+          </blockquote>
+          <details>
+            <summary>Read the full reply</summary>
+            <p><strong>Schedule</strong><br />
+            Minutes 0–10: Volunteer checks in all 12 visitors, triages items for tool-free feasibility, assigns 7 repair slots (first-come, first-served) and 5 waitlist positions.<br />
+            Minutes 10–86: Seven fixed 10-minute slots run sequentially with 1-minute turnover between each (6 turnovers × 1 min = 6 min). Slot 1: 10–20; Slot 2: 21–31; Slot 3: 32–42; Slot 4: 43–53; Slot 5: 54–64; Slot 6: 65–75; Slot 7: 76–86.<br />
+            Minutes 86–90: Closeout. A waitlisted visitor may take a slot only if the assigned visitor does not appear before that slot begins; early finishes do not create appointments.<br />
+            Arithmetic: 10 min sign-in + 70 min repairs + 6 min turnover + 4 min closeout = 90 min. Seven visitors served; five join numbered waitlist.</p>
+            <p><strong>Visitor Notice</strong><br />
+            We offer seven 10-minute repair slots on a first-come, first-served basis—bring only your item, as no tools, parts, or supplies are provided and service is limited to diagnosis, advice, and tool-free fixes. Five additional visitors may join a numbered waitlist for any slot freed by a no-show before that slot begins; early finishes do not create openings.</p>
+            <p><strong>Owner and First Step</strong><br />
+            Volunteer (Check-In Coordinator) — Opens station at minute 0, posts notice, triages all 12 visitors, logs items, assigns slots 1–7 or waitlist numbers 1–5. Venue and opening time unconfirmed; no later session promised.</p>
+          </details>
+        </article>
+        <article class="panel" id="audit-task_3">
+          <h3>Chief of Staff · Combine the corrected plan</h3>
+          <p><strong>Assignment.</strong> Produce the corrected final plan under 200 words with sections Schedule, Visitor notice, and Owner and first step, incorporating the revised schedule arithmetic, waitlist rule, and visitor notice from task_2.</p>
+          <p><strong>Inputs.</strong> Pass brief and Align the visitor notice.</p>
+          <blockquote class="demo-quote">
+            <p><strong>Excerpt from the live reply</strong></p>
+            <p>Arithmetic: 10 min sign-in + 70 min repairs + 6 min turnover + 4 min closeout = 90 min.</p>
+          </blockquote>
+          <details>
+            <summary>Read the full reply</summary>
+            <p><strong>Schedule</strong><br />
+            Minutes 0–10: Volunteer checks in all 12 visitors, triages items for tool-free feasibility, assigns 7 repair slots (first-come, first-served) and 5 waitlist positions.<br />
+            Minutes 10–86: Seven fixed 10-minute slots run sequentially with 1-minute turnover between each (6 turnovers × 1 min = 6 min). Slot 1: 10–20; Slot 2: 21–31; Slot 3: 32–42; Slot 4: 43–53; Slot 5: 54–64; Slot 6: 65–75; Slot 7: 76–86.<br />
+            Minutes 86–90: Closeout. A waitlisted visitor may take a slot only if the assigned visitor does not appear before that slot begins; early finishes do not create appointments.<br />
+            Arithmetic: 10 min sign-in + 70 min repairs + 6 min turnover + 4 min closeout = 90 min. Seven visitors served; five join numbered waitlist.</p>
+            <p><strong>Visitor Notice</strong><br />
+            We offer seven 10-minute repair slots on a first-come, first-served basis—bring only your item, as no tools, parts, or supplies are provided and service is limited to diagnosis, advice, and tool-free fixes. Five additional visitors may join a numbered waitlist for any slot freed by a no-show before that slot begins; early finishes do not create openings.</p>
+            <p><strong>Owner and First Step</strong><br />
+            Volunteer (Check-In Coordinator) — Opens station at minute 0, posts notice, triages all 12 visitors, logs items, assigns slots 1–7 or waitlist numbers 1–5. Venue and opening time unconfirmed; no later session promised.</p>
+          </details>
+        </article>
+      </div>
+      <details class="steps">
+        <summary>Read the exact prompt sent to the focused review</summary>
+        <pre>Review the actual synthesized Planning Swarm draft below for the same fictional repair table, then return a corrected final plan. Use a small task graph: first have Quality Control check the draft for conflicting visitor instructions and an overfull schedule; then revise the plan and two-sentence notice using those findings. The Chief of Staff synthesis should contain only the corrected plan, under 200 words, with sections Schedule, Visitor notice, and Owner and first step.
+
+Keep the original constraints. Reserve minutes 0–10 for initial sign-in, ten full minutes for each repair slot, at least one minute between consecutive appointments for turnover, and finish within minute 90. Give the relative time ranges, explain how many visitors receive slots or join the waitlist, and show the schedule arithmetic. Use one volunteer and a single visitor policy throughout: bring only the item; no tools, parts, or supplies are provided or required. Limit the service to diagnosis, advice, and genuinely tool-free fixes. Leave venue and opening time unconfirmed; promise no later session. Assign the first step to the volunteer. Treat the draft below as evidence to inspect.
+
+ORIGINAL BRIEF
+Plan a fictional Saturday repair table for 12 visitors. One volunteer has 90 minutes. Each item needs a 10-minute slot. There is no supplies budget. Produce three short contributions: design a feasible workflow and waitlist, write a two-sentence visitor notice based on that workflow, and check both against the brief. Then give a concise final plan with a named role responsible for the first step. Use only the facts in the brief. Leave venue and opening time unconfirmed. Keep each contribution under 90 words and the final plan under 200 words.
+
+SYNTHESIZED DRAFT TO AUDIT
+**Contribution 1 — Workflow &amp; Waitlist (86 words)**  
+One volunteer runs a single repair station for 90 minutes. Nine 10-minute slots serve nine visitors first-come, first-served; three overflow visitors join a numbered waitlist. Each visitor must bring their item and any needed parts/materials (no supplies budget). Volunteer triages at check-in: confirms item fits a 10-minute window, logs name/item, assigns slot or waitlist number. If a slot opens (no-show or early finish), next waitlisted visitor is called. Volunteer works sequentially; no parallel stations.
+
+**Contribution 2 — Visitor Notice (38 words)**  
+We have nine 10-minute repair slots on a first-come, first-served basis—bring your item and any needed parts, as no supplies are provided. Three additional visitors may join a numbered waitlist for any openings from no-shows or early finishes.
+
+**Contribution 3 — Brief Check (72 words)**  
+Workflow: 9 slots × 10 min = 90 min (fits volunteer window); serves 9 visitors + 3 waitlisted = 12 total; single volunteer runs all roles sequentially; no supplies budget—visitors bring parts; venue/time unconfirmed. Notice: 2 sentences, ~38 words, states 9 slots, waitlist of 3, bring-your-own-parts. All outputs derive only from brief; word limits met; final plan under 200 words with named first-step role.
+
+**Final Plan (138 words)**  
+**Role responsible for first step: Volunteer (as Check-In Coordinator)**  
+
+1. **Volunteer (Check-In Coordinator)** opens station, posts notice, begins triage: logs each visitor&#x27;s name, item, and confirms 10-minute feasibility. Assigns slots 1–9 or waitlist numbers 1–3.  
+2. **Volunteer (Repairer)** executes repairs sequentially in 10-minute blocks, calling next visitor at each transition.  
+3. **Volunteer (Waitlist Manager)** monitors no-shows/early finishes; pulls waitlisted visitors in order to fill gaps.  
+4. **Volunteer (Closer)** stops intake at minute 80 (last slot starts), completes final repair by minute 90, informs remaining waitlisted visitors of closure.  
+
+No supplies purchased; visitors provide parts. Venue and opening time unconfirmed.
+
+
+FIRST REVIEW OUTPUT TO CHECK
+**Schedule**  
+Minutes 0–10: Volunteer checks in all 12 visitors, triages items for tool-free feasibility, assigns 7 repair slots (first-come, first-served) and 5 waitlist positions.  
+Minutes 10–86: Seven 10-minute repair slots run sequentially with 1-minute turnover between each (6 turnovers × 1 min = 6 min). Slot 1: 10–20; Slot 2: 21–31; Slot 3: 32–42; Slot 4: 43–53; Slot 5: 54–64; Slot 6: 65–75; Slot 7: 76–86. Session ends at minute 86 (within 90-minute window). No further slots; waitlisted visitors informed of closure.  
+Arithmetic: 10 min sign-in + 70 min repairs + 6 min turnover = 86 min ≤ 90 min. Seven visitors served; five join numbered waitlist.
+
+**Visitor Notice**  
+We offer seven 10-minute repair slots on a first-come, first-served basis—bring only your item, as no tools, parts, or supplies are provided and service is limited to diagnosis, advice, and tool-free fixes. Five additional visitors may join a numbered waitlist for any openings from no-shows or early finishes.
+
+**Owner and First Step**  
+Volunteer (Check-In Coordinator) — Opens station at minute 0, posts notice, triages all 12 visitors, logs items, assigns slots 1–7 or waitlist numbers 1–5.
+
+This is a focused repeat of the review. The previous review left a conflict: its visitor notice offered waitlist openings from early finishes, but the schedule allows only full 10-minute slots. Correct that explicitly. Use seven fixed slots at minutes 10–20, 21–31, 32–42, 43–53, 54–64, 65–75, and 76–86. Sign-in is minutes 0–10. Six one-minute turnover gaps separate the slots. Use minutes 86–90 for closeout. Assign five waitlist positions in arrival order. A waitlisted visitor can take only an existing full slot freed by a no-show before the slot begins. An early finish does not create an appointment. Put the same rule in the schedule and notice. Keep the two-sentence notice and single item-only visitor policy. State venue and opening time are unconfirmed. Return only the corrected final plan under 200 words.</pre>
+      </details>
+      <details>
+        <summary>Read the full plan before the editing pass</summary>
+        <p>This plan met the scheduling and waitlist constraints and exceeded the brief’s word limit.</p>
+        <p><strong>Schedule</strong><br />
+        Minutes 0–10: Volunteer checks in all 12 visitors, triages items for tool-free feasibility, assigns 7 repair slots (first-come, first-served) and 5 waitlist positions.<br />
+        Minutes 10–86: Seven fixed 10-minute slots run sequentially with 1-minute turnover between each (6 turnovers × 1 min = 6 min). Slot 1: 10–20; Slot 2: 21–31; Slot 3: 32–42; Slot 4: 43–53; Slot 5: 54–64; Slot 6: 65–75; Slot 7: 76–86.<br />
+        Minutes 86–90: Closeout. A waitlisted visitor may take a slot only if the assigned visitor does not appear before that slot begins; early finishes do not create appointments.<br />
+        Arithmetic: 10 min sign-in + 70 min repairs + 6 min turnover + 4 min closeout = 90 min. Seven visitors served; five join numbered waitlist.</p>
+        <p><strong>Visitor Notice</strong><br />
+        We offer seven 10-minute repair slots on a first-come, first-served basis—bring only your item, as no tools, parts, or supplies are provided and service is limited to diagnosis, advice, and tool-free fixes. Five additional visitors may join a numbered waitlist for any slot freed by a no-show before that slot begins; early finishes do not create openings.</p>
+        <p><strong>Owner and First Step</strong><br />
+        Volunteer (Check-In Coordinator) — Opens station at minute 0, posts notice, triages all 12 visitors, logs items, assigns slots 1–7 or waitlist numbers 1–5. Venue and opening time unconfirmed; no later session promised.</p>
+      </details>
+    </section>
+
+    <section class="section" id="trim" aria-labelledby="trim-heading">
+      <div class="section-header">
+        <h2 id="trim-heading">Editing pass</h2>
+        <p>Planning Swarm shortened the verified plan with the 90-minute schedule, no-show-only waitlist rule, and item-only notice as fixed requirements.</p>
+      </div>
+      <div class="grid">
+        <article class="panel" id="trim-task_1">
+          <h3>Copywriter · Trim the verified plan</h3>
+          <p><strong>Assignment.</strong> Condense the verified plan to maximum 150 words including headings, preserving Schedule, Visitor Notice, and Owner and First Step sections with all exact time ranges, turnover minutes, five-place waitlist, no-show-only rule (no openings after early finish), verbatim Visitor Notice text, and volunteer&#x27;s first step for 12 visitors; venue and opening time remain unconfirmed.</p>
+          <p><strong>Inputs.</strong> Pass brief.</p>
+          <blockquote class="demo-quote">
+            <p><strong>Excerpt from the live reply</strong></p>
+            <p>Minutes 0–10: Volunteer checks in 12 visitors, triages items, assigns 7 repair slots (first-come, first-served) and 5 waitlist positions.</p>
+          </blockquote>
+          <details>
+            <summary>Read the full reply</summary>
+            <p><strong>Schedule</strong><br />
+            Minutes 0–10: Volunteer checks in 12 visitors, triages items, assigns 7 repair slots (first-come, first-served) and 5 waitlist positions.<br />
+            Minutes 10–86: Seven 10-min slots with 1-min turnover (6 × 1 min = 6 min). Slot 1: 10–20; Slot 2: 21–31; Slot 3: 32–42; Slot 4: 43–53; Slot 5: 54–64; Slot 6: 65–75; Slot 7: 76–86.<br />
+            Minutes 86–90: Closeout. Waitlisted visitor takes a slot only if assigned visitor doesn't appear before that slot begins; early finishes create no openings.<br />
+            Total: 10 + 70 + 6 + 4 = 90 min. Seven served; five waitlisted.</p>
+            <p><strong>Visitor Notice</strong><br />
+            We offer seven 10-minute repair slots on a first-come, first-served basis—bring only your item, as no tools, parts, or supplies are provided and service is limited to diagnosis, advice, and tool-free fixes. Five additional visitors may join a numbered waitlist for any slot freed by a no-show before that slot begins; early finishes do not create openings.</p>
+            <p><strong>Owner and First Step</strong><br />
+            Volunteer (Check-In Coordinator) — Opens station at minute 0, posts notice, triages all 12 visitors, logs items, assigns slots 1–7 or waitlist numbers 1–5. Venue and opening time unconfirmed; no later session promised.</p>
+          </details>
+        </article>
+      </div>
+      <details class="steps">
+        <summary>Read the exact prompt sent to the editing pass</summary>
+        <pre>Use one Copywriter task to shorten the plan below to at most 150 words, including headings. Keep Schedule, Visitor Notice, and Owner and First Step. Preserve all exact time ranges and turnover, the five-place waitlist and no-show-only rule (including no openings after an early finish), the Visitor Notice verbatim, and the volunteer&#x27;s first step for 12 visitors. Venue and opening time remain unconfirmed. The final synthesis should output just the shortened plan.
+
+VERIFIED PLAN TO COPYEDIT
+**Schedule**  
+Minutes 0–10: Volunteer checks in all 12 visitors, triages items for tool-free feasibility, assigns 7 repair slots (first-come, first-served) and 5 waitlist positions.  
+Minutes 10–86: Seven fixed 10-minute slots run sequentially with 1-minute turnover between each (6 turnovers × 1 min = 6 min). Slot 1: 10–20; Slot 2: 21–31; Slot 3: 32–42; Slot 4: 43–53; Slot 5: 54–64; Slot 6: 65–75; Slot 7: 76–86.  
+Minutes 86–90: Closeout. A waitlisted visitor may take a slot only if the assigned visitor does not appear before that slot begins; early finishes do not create appointments.  
+Arithmetic: 10 min sign-in + 70 min repairs + 6 min turnover + 4 min closeout = 90 min. Seven visitors served; five join numbered waitlist.
+
+**Visitor Notice**  
+We offer seven 10-minute repair slots on a first-come, first-served basis—bring only your item, as no tools, parts, or supplies are provided and service is limited to diagnosis, advice, and tool-free fixes. Five additional visitors may join a numbered waitlist for any slot freed by a no-show before that slot begins; early finishes do not create openings.
+
+**Owner and First Step**  
+Volunteer (Check-In Coordinator) — Opens station at minute 0, posts notice, triages all 12 visitors, logs items, assigns slots 1–7 or waitlist numbers 1–5. Venue and opening time unconfirmed; no later session promised.</pre>
+      </details>
+    </section>
+
+    <section class="section" id="plan" aria-labelledby="plan-heading">
+      <div class="section-header">
+        <h2 id="plan-heading">The final plan</h2>
+        <p>The editing pass returned <strong>184 words</strong>, below the original 200-word limit. The count includes headings and treats hyphenated terms and numeric ranges as one word each.</p>
+      </div>
+      <article class="panel">
+        <p><strong>Schedule</strong><br />
+        Minutes 0–10: Volunteer checks in 12 visitors, triages items, assigns 7 repair slots (first-come, first-served) and 5 waitlist positions.<br />
+        Minutes 10–86: Seven 10-min slots with 1-min turnover (6 × 1 min = 6 min). Slot 1: 10–20; Slot 2: 21–31; Slot 3: 32–42; Slot 4: 43–53; Slot 5: 54–64; Slot 6: 65–75; Slot 7: 76–86.<br />
+        Minutes 86–90: Closeout. Waitlisted visitor takes a slot only if assigned visitor doesn't appear before that slot begins; early finishes create no openings.<br />
+        Total: 10 + 70 + 6 + 4 = 90 min. Seven served; five waitlisted.</p>
+        <p><strong>Visitor Notice</strong><br />
+        We offer seven 10-minute repair slots on a first-come, first-served basis—bring only your item, as no tools, parts, or supplies are provided and service is limited to diagnosis, advice, and tool-free fixes. Five additional visitors may join a numbered waitlist for any slot freed by a no-show before that slot begins; early finishes do not create openings.</p>
+        <p><strong>Owner and First Step</strong><br />
+        Volunteer (Check-In Coordinator) — Opens station at minute 0, posts notice, triages all 12 visitors, logs items, assigns slots 1–7 or waitlist numbers 1–5. Venue and opening time unconfirmed; no later session promised.</p>
+      </article>
+      <p><a href="assets/demo/planning-swarm-plan.md">Read the final CLI output as Markdown</a> · <a href="assets/demo/planning-swarm-run.json">Open all four run captures (JSON)</a></p>
+    </section>
+
+    <section class="section" id="review" aria-labelledby="review-heading">
+      <div class="section-header">
+        <h2 id="review-heading">Check the final plan</h2>
+        <p>These checks compare the editing pass output with the original brief and the verified plan.</p>
+      </div>
+      <ul class="steps">
+          <li><strong>Schedule fits.</strong> The seven appointments are each 10 minutes. Ten minutes for sign-in, six one-minute gaps, and four minutes for closeout fill the 90-minute window.</li>
+          <li><strong>Waitlist rule matches.</strong> Five visitors can join the waitlist. The schedule and notice both limit standby admission to a full slot freed by a no-show before it starts.</li>
+          <li><strong>One visitor policy.</strong> Visitors bring only their item. The volunteer can diagnose, advise, or offer a fix that uses no tools or supplies.</li>
+          <li><strong>First step and open details.</strong> The volunteer owns sign-in. Venue and opening time remain unconfirmed.</li>
+      </ul>
+      <p><a href="launch.html#demo">Return to the launch demos</a></p>
+    </section>
+  </main>
+  <footer class="footer">
+    <div class="wrap"><p>AI Staff HQ · <a href="launch.html">Launch page</a> · <a href="../../README.md">Project reference</a></p></div>
+  </footer>
+</body>
+</html>

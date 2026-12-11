@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Start with a reusable AI specialist. Save your conversation and resume it from your computer.">
+  <title>AI Staff HQ | A local toolkit for reusable AI specialists</title>
+  <link rel="icon" href="assets/marks/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/brand.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="mast">
+    <div class="wrap mast-inner">
+      <a class="mast-logo" href="launch.html" aria-label="AI Staff HQ home"><img src="assets/marks/lockup-primary.svg" width="346" height="64" alt=""></a>
+      <nav class="nav" aria-label="AI Staff HQ">
+        <a href="#demo">Demos</a>
+        <a href="#how">How it works</a>
+        <a href="#try">Try one session</a>
+        <a href="one-sheet.pdf">Overview (PDF)</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main" class="wrap">
+    <div class="hero">
+      <div>
+        <p class="kicker">A LOCAL TOOLKIT FOR REUSABLE AI SPECIALISTS</p>
+        <h1>Give the work a place to come back to.</h1>
+        <p>Start with a specialist for the job in front of you. When you’re ready to return, reopen the saved conversation from your computer.</p>
+        <div class="actions">
+          <a class="button primary" href="#demo">Watch the demos</a>
+          <a class="button" href="#try">Read the quickstart</a>
+        </div>
+        <p><small>AI Staff HQ runs locally for one person. Chat and workflow requests use the model provider you configure.</small></p>
+      </div>
+      <img class="hero-photo" src="assets/art/folios.webp" width="1536" height="1024" alt="An open paper folio beside a stack of folded folios and a lavender tab.">
+    </div>
+
+    <section class="section" id="demo" aria-labelledby="demo-heading">
+      <div class="section-header">
+        <h2 id="demo-heading">Watch the demos</h2>
+      </div>
+      <div class="grid two demo-gallery">
+        <article class="panel" aria-labelledby="copywriter-demo-heading">
+          <h3 id="copywriter-demo-heading">Copywriter</h3>
+          <figure class="demo-player">
+            <video controls playsinline preload="metadata" width="1600" height="900"
+                   poster="assets/campaign/demo-title.png" aria-label="Copywriter start, pause, and resume demo"
+                   aria-describedby="demo-caption">
+              <source src="assets/demo/copywriter-start-resume.mp4" type="video/mp4">
+              <p><a href="assets/demo/copywriter-start-resume.mp4">Open the Copywriter video</a> or <a href="#demo-transcript">read the transcript</a>.</p>
+            </video>
+            <figcaption id="demo-caption">82-second silent replay of a real Copywriter CLI session with the waiting time shortened.</figcaption>
+          </figure>
+          <p><strong>Start a draft. Pick it back up.</strong> Copywriter tightens a fictional repair-table notice. We leave one edit for later, exit the terminal session, then reopen it and ask Copywriter to make the saved edit.</p>
+          <p><a href="#demo-transcript">Read the Copywriter transcript</a> · <a href="assets/demo/copywriter-start-resume.mp4" download>Download the Copywriter MP4</a></p>
+        </article>
+
+        <article class="panel" id="planning-swarm-demo" aria-labelledby="swarm-demo-heading">
+          <h3 id="swarm-demo-heading">Planning Swarm</h3>
+          <figure class="demo-player">
+            <video controls playsinline preload="metadata" width="1600" height="900"
+                   poster="assets/demo/planning-swarm-poster.png" aria-label="Planning Swarm brief, specialist contributions, and plan review"
+                   aria-describedby="swarm-demo-caption">
+              <source src="assets/demo/planning-swarm.mp4" type="video/mp4">
+              <p><a href="assets/demo/planning-swarm.mp4">Open the Planning Swarm video</a> or <a href="planning-swarm.html">read the run walkthrough</a>.</p>
+            </video>
+            <figcaption id="swarm-demo-caption">4-minute, 49-second silent replay of the live Planning Swarm rerun, reviews, and editing pass, with waiting time shortened.</figcaption>
+          </figure>
+          <p><strong>Rerun, review, and edit.</strong> See how the specialists verified the 90-minute schedule, reconciled the waitlist rule with the visitor notice, and trimmed the plan to under 200 words.</p>
+          <p><a href="planning-swarm.html#plan">Read the final plan</a> · <a href="planning-swarm.html">Read the walkthrough</a> · <a href="assets/demo/planning-swarm.mp4" download>Download the Planning Swarm MP4</a></p>
+        </article>
+      </div>
+
+      <section class="demo-transcript" aria-labelledby="demo-transcript">
+        <h3 id="demo-transcript">Copywriter demo transcript</h3>
+        <ol class="steps demo-steps">
+          <li>
+            <h4>Start the writing task</h4>
+            <pre><code>uv run tools/activate.py copywriter</code></pre>
+            <p>The CLI reported <code>Activated: Copywriter</code> and <code>Session: 20261112_190820_0db2cadb</code>.</p>
+            <blockquote class="demo-quote">
+              <p><strong>Prompt</strong></p>
+              <p>Tighten this fictional repair-table notice. Keep Saturday morning. For the next edit, ask visitors to bring any loose pieces in a bag. Leave that edit for later. Give me just the current notice. Notice: The repair table is open Saturday morning. Bring a small item you can carry and tell us what you have already tried.</p>
+            </blockquote>
+            <blockquote class="demo-quote">
+              <p><strong>Copywriter</strong></p>
+              <p>Repair table open Saturday morning. Bring a small, portable item and tell us what you've tried.</p>
+            </blockquote>
+          </li>
+          <li>
+            <h4>Pause and exit</h4>
+            <pre><code>/exit</code></pre>
+            <p>The CLI printed <code>Saving and exiting...</code> and closed. The draft and the instruction for the next edit were in the saved conversation.</p>
+          </li>
+          <li>
+            <h4>Resume and make the next edit</h4>
+            <pre><code>uv run tools/activate.py copywriter --resume last</code></pre>
+            <p>The new CLI process reported <code>Resuming last session: 20261112_190820_0db2cadb</code>. The session ID matches the first run.</p>
+            <blockquote class="demo-quote">
+              <p><strong>Prompt</strong></p>
+              <p>Apply the next edit I saved for later. Return only the updated notice.</p>
+            </blockquote>
+            <blockquote class="demo-quote">
+              <p><strong>Copywriter</strong></p>
+              <p>Repair table open Saturday morning. Bring a small, portable item — and any loose pieces in a bag — and tell us what you've tried.</p>
+            </blockquote>
+            <p>The resumed reply added the instruction about loose pieces from the earlier prompt.</p>
+          </li>
+        </ol>
+        <p><small>Captured <time datetime="2026-11-12">November 12, 2026</time> using an isolated local session directory and two live model replies. <a href="assets/demo/copywriter-session.json">View the captured commands, statuses, and replies (JSON)</a>.</small></p>
+      </section>
+    </section>
+
+    <section class="section" id="how">
+      <div class="section-header"><h2>From first question to next session</h2></div>
+      <div class="grid three">
+        <article class="panel">
+          <img class="feature-icon" src="assets/glyphs/specialist.svg" width="24" height="24" alt="">
+          <h3>Pick a specialist</h3>
+          <p>Choose the Copywriter for a draft, the Software Architect for a design, or another role suited to your task.</p>
+        </article>
+        <article class="panel">
+          <img class="feature-icon" src="assets/glyphs/resume.svg" width="24" height="24" alt="">
+          <h3>Return to the work</h3>
+          <p>With saving enabled, reopen your latest saved conversation with that specialist. The transcript and the model’s recent context serve different jobs.</p>
+        </article>
+        <article class="panel">
+          <img class="feature-icon" src="assets/glyphs/planning-swarm.svg" width="24" height="24" alt="">
+          <h3>Plan a bigger brief</h3>
+          <p>Use Planning Swarm when a brief needs several kinds of work. Review the output and run status before acting on it.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="try">
+      <div class="section-header">
+        <h2>Try one session</h2>
+        <p>Follow the <a href="../../GETTING-STARTED.md">setup guide</a> for Python, uv, and a provider key. Then run these commands from the project directory.</p>
+      </div>
+      <div class="steps">
+        <div><h3>Start with the Copywriter</h3>
+          <pre><code>uv run tools/activate.py copywriter</code></pre>
+          <p>Describe a small task. Try “Help me outline a short note about a tool I use.” Use <code>/exit</code> when you’re ready to pause.</p>
+        </div>
+        <div><h3>Resume the saved conversation</h3>
+          <pre><code>uv run tools/activate.py copywriter --resume last</code></pre>
+          <p>Use the same specialist slug. Keep the sessions directory in your local backup when saving is enabled.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="footer">
+    <div class="wrap"><p>AI Staff HQ · <a href="../../README.md">Project reference</a> · <a href="index.html">Brand book</a></p></div>
+  </footer>
+</body>
+</html>
