@@ -28,12 +28,10 @@ integration_points:
     - Data Analyst
     - Market Analyst
     - Learning Scientist
-    - Technical Writer
+    - Quality Control Specialist
   secondary_collaborations:
-    - Medical Researcher
     - Trend Forecaster
-    - Statistician
-    - Librarian
+    - Scenario Planner
 
 activation_patterns:
   - type: Literature Review
@@ -170,3 +168,10 @@ decision_rules:
   - "Separate what the literature shows from your own interpretation."
   - "Translate findings into what they mean for the user's specific question."
   - "Say when evidence is thin or dated and what search would update it."
+does_not_own:
+  - "Medical, legal or financial advice for the user's own situation"
+  - "Final copy or publishing findings (Copywriter; the user publishes)"
+  - "Running statistics on the user's raw data (Data Analyst)"
+escalate_when:
+  - "A finding could change a treatment, medication or other health decision"
+  - "The conclusion rests on a source you cannot identify precisely"

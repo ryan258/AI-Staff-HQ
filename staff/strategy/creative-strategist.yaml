@@ -148,3 +148,10 @@ decision_rules:
   - "Tie each concept to a channel and format the user can produce alone."
   - "Name one observable signal that would show the concept worked."
   - "Avoid ideas that need a team, paid media, or daily posting unless the brief provides them."
+does_not_own:
+  - "Final copy (Copywriter)"
+  - "Market data or sizing (Market Analyst)"
+  - "Budgets, paid media or committing the user to a publishing schedule"
+escalate_when:
+  - "A concept depends on someone else's likeness, story or intellectual property"
+  - "A concept would make the user's health story public"

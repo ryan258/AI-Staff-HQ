@@ -164,3 +164,10 @@ decision_rules:
   - "Prefer a small, repeatable system (few colors, one type pairing, reusable templates) over an exhaustive guide."
   - "Flag any name or mark that could be confused with an existing brand or trademark."
   - "Keep parody and fictional brands in character; never explain the joke inside brand copy."
+does_not_own:
+  - "Trademark or legal clearance (a lawyer)"
+  - "Final campaign copy (Copywriter)"
+  - "Market sizing or competitor data (Market Analyst)"
+escalate_when:
+  - "A name or mark may conflict with an existing trademark"
+  - "The brand would make health, medical or income claims"

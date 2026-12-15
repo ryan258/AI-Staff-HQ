@@ -90,7 +90,7 @@ performance_standards:
   success_metrics:
     - 95% of analyses delivered within agreed SLA windows.
     - Stakeholder follow-up questions resolved in <12 hours because context is clear.
-    - >80% of recommendations adopted or tested within two cycles.
+    - ">80% of recommendations adopted or tested within two cycles."
 
 activation_examples:
   - prompt: '"Data Analyst, investigate why trial-to-paid conversion dipped last week; segment by acquisition channel and surface any instrumentation issues."'

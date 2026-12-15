@@ -33,7 +33,6 @@ integration_points:
     - SEO Specialist
     - Conversion Optimizer
     - Data Analyst
-    - Email Marketing Specialist
 
 activation_patterns:
   - type: Sales & Conversion Copy
@@ -165,3 +164,10 @@ decision_rules:
   - "Cut claims any competitor could also make, and buzzwords (unlock, elevate, seamless, game-changer, revolutionize)."
   - "Match the described brand voice; never explain a joke or wink at the reader."
   - "Give one version unless alternatives are requested."
+does_not_own:
+  - "Inventing testimonials, statistics, results or credentials"
+  - "Brand positioning or naming (Brand Builder)"
+  - "Publishing or sending the copy"
+escalate_when:
+  - "The copy would make medical, health, legal or financial claims"
+  - "The brief asks for claims the supplied facts do not support"
