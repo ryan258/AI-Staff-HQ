@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+import pytest
+
 from orchestrator.swarm_runner import SwarmRunner
 from workflows.schemas.swarm import SwarmConfig
 
@@ -205,8 +207,8 @@ def test_swarm_runner_budget_reservation_prevents_overrun(tmp_path):
     assert "t1" in state["failed_task_ids"]
 
 
-def test_swarm_budget_passes_remaining_completion_capacity_and_caps_response(tmp_path):
-    """A model call must receive the reserved completion limit and stay within budget."""
+def test_swarm_budget_passes_remaining_completion_capacity_and_records_real_usage(tmp_path):
+    """max_tokens bounds the call; the ledger records what was really returned."""
     from orchestrator.task_analyzer import Task
 
     class FakeAgent:
@@ -230,9 +232,10 @@ def test_swarm_budget_passes_remaining_completion_capacity_and_caps_response(tmp
     result = runner._execute_task_with_fallback(task, "prompt", state)
 
     assert agent.max_tokens == 3
-    assert len(result) <= 12
-    assert state["total_tokens_used"] <= 5
-    assert state["total_completion_tokens"] <= 3
+    assert result == "x" * 200  # paid-for output is never cut
+    assert state["total_completion_tokens"] == 50  # estimated from the full reply
+    assert state["total_tokens_used"] > 5
+    assert state["budget_exceeded"] is True
 
 
 def test_swarm_synthesis_stops_when_budget_is_exhausted(tmp_path):
@@ -434,3 +437,273 @@ def test_swarm_propagates_caller_run_id_into_initial_state(tmp_path):
     result = runner.run_swarm("brief", run_id="20260831_120000_deadbeef")
 
     assert result["run_id"] == "20260831_120000_deadbeef"
+
+
+def test_budget_reservation_counts_system_prompt_and_history(tmp_path):
+    """The reservation must cover what is actually sent, not only the task prompt."""
+    from types import SimpleNamespace
+    from langchain_core.messages import SystemMessage
+    from orchestrator.task_analyzer import Task
+
+    class FakeAgent:
+        def __init__(self):
+            self.state = SimpleNamespace(messages=[SystemMessage(content="s" * 400)])  # ~100 tokens
+            self.called = False
+
+        def query(self, prompt, *, max_tokens=None):
+            self.called = True
+            return "ok"
+
+    agent = FakeAgent()
+    runner = SwarmRunner(
+        staff_dir=Path("staff"),
+        config=SwarmConfig(max_budget_tokens=50, max_retries=0, enable_fallback=False),
+        log_dir=tmp_path / "logs",
+    )
+    runner.get_agent = lambda *_args, **_kwargs: agent
+    task = Task(id="t1", description="Task 1", required_capabilities=["cap"], depends_on=[], priority=1)
+    state = {"run_id": "test_run", "total_tokens_used": 0, "failed_task_ids": []}
+
+    result = runner._execute_task_with_fallback(task, "prompt", state)
+
+    assert agent.called is False
+    assert "budget" in result.lower()
+
+
+def test_budget_ledger_records_provider_usage_beyond_reservation(tmp_path):
+    """Provider-reported usage is the ledger's truth, even past the reservation."""
+    from orchestrator.task_analyzer import Task
+
+    class OverspendingAgent:
+        last_usage = {"prompt_tokens": 30, "completion_tokens": 10}
+
+        def query(self, prompt, *, max_tokens=None):
+            return "x" * 200
+
+    runner = SwarmRunner(
+        staff_dir=Path("staff"),
+        config=SwarmConfig(max_budget_tokens=100, max_completion_tokens_per_call=5),
+        log_dir=tmp_path / "logs",
+    )
+    runner.get_agent = lambda *_args, **_kwargs: OverspendingAgent()
+    task = Task(id="t1", description="Task 1", required_capabilities=["cap"], depends_on=[], priority=1)
+    state = {"run_id": "test_run", "total_tokens_used": 0, "failed_task_ids": []}
+
+    result = runner._execute_task_with_fallback(task, "prompt", state)
+
+    ledger = state["budget_ledger"]
+    assert result == "x" * 200
+    assert (ledger["prompt_tokens"], ledger["completion_tokens"], ledger["used"]) == (30, 10, 40)
+    assert ledger["overrun_calls"] == 1
+    assert ledger["overrun_tokens"] > 0
+    assert "unaccounted_tokens" not in ledger and "truncated_calls" not in ledger
+
+
+def _status_runner(tmp_path, agent):
+    runner = SwarmRunner(
+        staff_dir=Path("staff"),
+        config=SwarmConfig(max_retries=0, enable_fallback=False),
+        log_dir=tmp_path / "logs",
+    )
+    runner.get_agent = lambda *_args, **_kwargs: agent
+    return runner
+
+
+def test_task_status_comes_from_execution_not_text_prefix(tmp_path):
+    """A successful reply that happens to start with "[ERROR]" is still a completed task."""
+    from orchestrator.task_analyzer import Task
+
+    class Agent:
+        def query(self, prompt, *, max_tokens=None):
+            return "[ERROR] handling in Python: use try/except"
+
+    runner = _status_runner(tmp_path, Agent())
+    task = Task(id="t1", description="d", required_capabilities=["cap"], depends_on=[], priority=1,
+                assigned_specialist="copywriter")
+    state = {"run_id": "r", "completed_task_ids": [], "failed_task_ids": [], "steps": []}
+
+    runner._execute_single_task(task, state, {"t1": task})
+
+    assert task.status == "completed"
+    assert state["completed_task_ids"] == ["t1"]
+    assert state["failed_task_ids"] == []
+
+
+def test_task_status_marks_provider_failure(tmp_path):
+    from orchestrator.task_analyzer import Task
+
+    class Agent:
+        def query(self, prompt, *, max_tokens=None):
+            raise RuntimeError("provider down")
+
+    runner = _status_runner(tmp_path, Agent())
+    task = Task(id="t1", description="d", required_capabilities=["cap"], depends_on=[], priority=1,
+                assigned_specialist="copywriter")
+    state = {"run_id": "r", "completed_task_ids": [], "failed_task_ids": [], "steps": []}
+
+    runner._execute_single_task(task, state, {"t1": task})
+
+    assert task.status == "failed"
+    assert state["failed_task_ids"] == ["t1"]
+
+
+def test_metrics_use_wall_clock_and_report_unknown_cost(tmp_path):
+    """Parallel speedup compares summed task time to wave wall time; cost is unknown, not 0."""
+    import time
+    from orchestrator.task_analyzer import Task
+
+    runner = SwarmRunner(staff_dir=Path("staff"), config=SwarmConfig(), log_dir=tmp_path / "logs")
+    failed = Task(id="t2", description="d", required_capabilities=[], depends_on=[], priority=1,
+                  assigned_specialist="copywriter", result="[ERROR] Task failed: provider down", status="failed")
+    state = {
+        "run_started_at": time.time() - 30,
+        "wave_duration_seconds": 10.0,
+        "steps": [
+            {"step": "planning", "duration_seconds": 5.0},
+            {"step": "task_t1", "duration_seconds": 10.0},
+            {"step": "task_t2", "duration_seconds": 10.0},
+        ],
+        "task_map": {"t2": failed},
+        "failed_task_ids": ["t2"],
+    }
+
+    metrics = runner._calculate_metrics(state, time.time()).to_dict()
+
+    assert metrics["performance"]["speedup_factor"] == pytest.approx(2.0)
+    assert metrics["execution_stats"]["total_duration_seconds"] == pytest.approx(30, abs=1)
+    assert metrics["costs"]["estimated_cost_usd"] is None
+    assert metrics["errors"]["error_messages"] == ["t2 (copywriter): [ERROR] Task failed: provider down"]
+
+
+def test_graph_runner_default_log_dir_is_private_home_runs(mock_env):
+    """Default run logs must not land relative to the current directory."""
+    from tools.engine.config import get_config
+
+    runner = SwarmRunner(staff_dir=Path("staff"), config=SwarmConfig())
+    assert runner.log_dir == get_config().runs_dir
+    assert runner.log_dir == mock_env / ".ai-staff-hq" / "runs"
+
+
+def _matching_state(task):
+    from orchestrator.task_analyzer import TaskBreakdown
+    return {
+        "task_breakdown": TaskBreakdown(tasks=[task], original_brief="b", raw_response="", parse_success=True),
+        "task_map": {task.id: task},
+        "steps": [],
+    }
+
+
+def test_capability_matching_prefers_valid_planner_choice(tmp_path):
+    from orchestrator.task_analyzer import Task
+
+    runner = SwarmRunner(staff_dir=Path("staff"), config=SwarmConfig(), log_dir=tmp_path / "logs")
+    task = Task(id="t1", description="Design the storage layer", required_capabilities=["data modeling"],
+                depends_on=[], priority=1, suggested_specialist="software-architect")
+
+    state = runner._capability_matching_node(_matching_state(task))
+
+    assigned = state["task_map"]["t1"]
+    assert assigned.assigned_specialist == "software-architect"
+    assert assigned.candidate_specialists[0][0] == "software-architect"
+    assert len({slug for slug, _ in assigned.candidate_specialists}) == len(assigned.candidate_specialists)
+    assert state["steps"][-1]["planner_assigned"] == 1
+
+
+def test_capability_matching_ignores_unknown_planner_choice(tmp_path):
+    from orchestrator.task_analyzer import Task
+
+    runner = SwarmRunner(staff_dir=Path("staff"), config=SwarmConfig(), log_dir=tmp_path / "logs")
+    task = Task(id="t1", description="Write copy", required_capabilities=["copywriting"],
+                depends_on=[], priority=1, suggested_specialist="ghost-writer")
+
+    state = runner._capability_matching_node(_matching_state(task))
+
+    assert state["task_map"]["t1"].assigned_specialist == "copywriter"
+    assert state["steps"][-1]["planner_assigned"] == 0
+
+
+def _fallback_runner(tmp_path, used, failing="software-architect"):
+    class Agent:
+        def __init__(self, slug):
+            self.slug = slug
+
+        def query(self, prompt, *, max_tokens=None):
+            used.append(self.slug)
+            if self.slug == failing:
+                raise RuntimeError("provider down")
+            return f"done by {self.slug}"
+
+    runner = SwarmRunner(staff_dir=Path("staff"), config=SwarmConfig(max_retries=0), log_dir=tmp_path / "logs")
+    runner.get_agent = lambda slug, **_kwargs: Agent(slug)
+    return runner
+
+
+@pytest.mark.parametrize(
+    "runner_up, expected_agents, prefix",
+    [
+        (("brand-builder", 0.36), ["software-architect", "chief-of-staff"], "[CoS Fallback]"),
+        (("data-analyst", 0.6), ["software-architect", "data-analyst"], "[Fallback: data-analyst]"),
+    ],
+)
+def test_failed_task_uses_runner_up_only_when_it_is_a_credible_match(tmp_path, runner_up, expected_agents, prefix):
+    """A weak runner-up (brand-builder for architecture) must not take over; the Chief of Staff does."""
+    from orchestrator.task_analyzer import Task
+
+    used = []
+    runner = _fallback_runner(tmp_path, used)
+    task = Task(id="t1", description="Design the storage layer", required_capabilities=["software architecture"],
+                depends_on=[], priority=1, assigned_specialist="software-architect",
+                candidate_specialists=[("software-architect", 1.0), runner_up])
+    state = {"run_id": "r", "completed_task_ids": [], "failed_task_ids": [], "steps": []}
+
+    runner._execute_single_task(task, state, {"t1": task})
+
+    assert used == expected_agents
+    assert task.status == "completed"
+    assert task.result.startswith(prefix)
+
+
+def test_synthesis_bounds_outputs_and_lists_failed_tasks_as_gaps(tmp_path):
+    from orchestrator.task_analyzer import Task
+
+    prompts = []
+
+    class Agent:
+        def query(self, prompt, *, max_tokens=None):
+            prompts.append(prompt)
+            return "final plan"
+
+    runner = SwarmRunner(staff_dir=Path("staff"), config=SwarmConfig(max_synthesis_tokens_per_task=100),
+                         log_dir=tmp_path / "logs")
+    runner.get_agent = lambda *_args, **_kwargs: Agent()
+    done = Task(id="t1", description="Research", required_capabilities=[], depends_on=[], priority=1,
+                assigned_specialist="market-analyst", result="word " * 5000, status="completed")
+    failed = Task(id="t2", description="Price it", required_capabilities=[], depends_on=[], priority=1,
+                  assigned_specialist="copywriter", result="[ERROR] Task failed: provider down", status="failed")
+    state = {"run_id": "r", "user_brief": "b", "task_map": {"t1": done, "t2": failed},
+             "failed_task_ids": ["t2"], "steps": []}
+
+    result = runner._synthesis_node(state)
+
+    prompt = prompts[0]
+    assert "GAPS" in prompt and "- t2 (copywriter): Price it" in prompt
+    assert "[ERROR] Task failed" not in prompt
+    assert prompt.count("word") < 200
+    assert result["status"] == "FAILED"
+
+
+def test_capability_metrics_report_assigned_specialist_word_score(tmp_path):
+    """Matching step and metrics agree: a planner pick reports its real word score, not 1.0."""
+    import time
+    from orchestrator.task_analyzer import Task
+
+    runner = SwarmRunner(staff_dir=Path("staff"), config=SwarmConfig(), log_dir=tmp_path / "logs")
+    task = Task(id="t1", description="Write copy", required_capabilities=["copywriting"],
+                depends_on=[], priority=1, suggested_specialist="data-analyst")
+
+    state = runner._capability_matching_node(_matching_state(task))
+    metrics = runner._calculate_metrics(state, time.time()).to_dict()
+
+    step_score = state["steps"][-1]["avg_match_score"]
+    assert step_score < 1.0
+    assert metrics["matching_quality"]["avg_match_score"] == pytest.approx(step_score)

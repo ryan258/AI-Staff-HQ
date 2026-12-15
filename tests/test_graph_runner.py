@@ -219,3 +219,14 @@ def test_graph_runner_preserves_explicit_terminal_status(tmp_path, mock_env):
     assert result["status"] == "BLOCKED"
     log_data = json.loads(Path(result["log_path"]).read_text())
     assert log_data["status"] == "BLOCKED"
+
+
+def test_default_agent_loader_stores_sessions_in_run_session_dir(mock_env, mocker):
+    """Workflow agents must not write into the chat session directory used by --resume."""
+    from orchestrator import graph_runner
+    from tools.engine.config import get_config
+
+    loader = mocker.patch.object(graph_runner, "load_specialist")
+    graph_runner._default_agent_loader("copywriter", Path("staff"), None, None, "run_1")
+
+    assert loader.call_args.kwargs["session_root"] == get_config().run_session_dir

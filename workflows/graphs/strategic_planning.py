@@ -12,8 +12,6 @@ import sys
 sys.path.append(str(Path(__file__).resolve().parents[2]))
 
 from rich.console import Console
-from rich.panel import Panel
-from rich.markdown import Markdown
 from langgraph.graph import END
 
 from orchestrator.graph_runner import GraphRunner, build_state_graph, GraphState

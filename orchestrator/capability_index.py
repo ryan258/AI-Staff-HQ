@@ -2,15 +2,56 @@
 
 from __future__ import annotations
 
+import math
 import re
 from dataclasses import dataclass, field
-from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Collection, Dict, List, Optional, Tuple
 
 import yaml
 
 from tools.engine.roster import iter_specialist_records
+
+
+# Field weights for word matching: a word in the role title says more than one
+# buried in a task list.
+_ROLE_WEIGHT = 3.0
+_CAPABILITY_WEIGHT = 2.0
+_EXPERTISE_WEIGHT = 1.5
+_DETAIL_WEIGHT = 1.0
+# Below exact capability-name matches (1.0).
+_MAX_WORD_SCORE = 0.95
+_MIN_WORD_SCORE = 0.1
+
+_STOPWORDS = {"a", "an", "and", "for", "in", "of", "on", "or", "the", "to", "with"}
+# ponytail: tiny abbreviation table; extend when a real brief uses another.
+_ABBREVIATIONS = {
+    "qa": "quality assurance",
+    "ux": "user experience",
+    "ui": "user interface",
+    "dx": "developer experience",
+    "seo": "search engine optimization",
+}
+_SUFFIXES = ("ization", "ation", "ments", "ment", "ings", "ing", "ures", "ure",
+             "ers", "er", "ies", "es", "s", "ed", "ity", "al")
+
+
+def _stem(word: str) -> str:
+    """Crude suffix strip so architecture/architect and planning/plan meet."""
+    for suffix in _SUFFIXES:
+        if word.endswith(suffix) and len(word) - len(suffix) >= 3:
+            word = word[: -len(suffix)]
+            if len(word) > 3 and word[-1] == word[-2] and word[-1] not in "aeiou":
+                word = word[:-1]  # plann -> plan, stopp -> stop
+            break
+    return word
+
+
+def capability_terms(text: str) -> List[str]:
+    """Lowercase, expand abbreviations, drop stopwords, stem."""
+    words = re.findall(r"[a-z0-9]+", text.lower())
+    expanded = " ".join(_ABBREVIATIONS.get(word, word) for word in words).split()
+    return [_stem(word) for word in expanded if word not in _STOPWORDS]
 
 
 @dataclass
@@ -23,6 +64,8 @@ class SpecialistMetadata:
     capabilities: List[str]  # Capability names from core_capabilities
     expertise: List[str]  # From core_identity.expertise
     department: str
+    # Stemmed word -> strongest field weight it appears in.
+    terms: Dict[str, float] = field(default_factory=dict)
 
     def __post_init__(self):
         """Normalize all text fields to lowercase for matching."""
@@ -61,6 +104,7 @@ class CapabilityIndex:
         self.specialists: Dict[str, SpecialistMetadata] = {}
         self.capability_map: Dict[str, List[str]] = {}  # capability → [slugs]
         self.expertise_map: Dict[str, List[str]] = {}  # expertise → [slugs]
+        self._document_frequency: Optional[Dict[str, int]] = None
 
         self._build_index()
 
@@ -125,6 +169,23 @@ class CapabilityIndex:
                     # Some YAMLs might have simple string capabilities
                     capabilities.append(cap)
 
+        details: List[str] = []
+        for cap in core_capabilities if isinstance(core_capabilities, list) else []:
+            if isinstance(cap, dict):
+                details.append(str(cap.get('description') or ''))
+                details.extend(str(task) for task in cap.get('tasks') or [])
+
+        terms: Dict[str, float] = {}
+        for weight, texts in (
+            (_DETAIL_WEIGHT, details),
+            (_EXPERTISE_WEIGHT, [str(item) for item in expertise]),
+            (_CAPABILITY_WEIGHT, capabilities),
+            (_ROLE_WEIGHT, [slug.replace('-', ' '), str(role)]),
+        ):
+            for text in texts:
+                for term in capability_terms(text):
+                    terms[term] = max(weight, terms.get(term, 0.0))
+
         return SpecialistMetadata(
             slug=slug,
             file_path=yaml_file,
@@ -132,6 +193,7 @@ class CapabilityIndex:
             capabilities=capabilities,
             expertise=expertise,
             department=department,
+            terms=terms,
         )
 
     def _add_to_maps(self, metadata: SpecialistMetadata) -> None:
@@ -197,151 +259,79 @@ class CapabilityIndex:
             if score >= min_score:
                 results.append((slug, score))
 
-        results.sort(key=lambda x: x[1], reverse=True)
+        # Score first, then slug, so ties are reproducible.
+        results.sort(key=lambda x: (-x[1], x[0]))
         return results[:max_results]
+
+    def assign(self, task, *, min_score: float, fallback: str) -> str:
+        """Set ``task.assigned_specialist`` and ``task.candidate_specialists``.
+
+        A planner pick on the indexed roster wins; otherwise the best word
+        match; otherwise ``fallback``. Every candidate carries its real
+        word-match score, so metrics and fallback choice read the same numbers.
+        Returns how the specialist was chosen: "planner", "match", or "fallback".
+        """
+        scored = self.match_specialists(
+            task.required_capabilities, min_score=0.0, max_results=len(self.specialists)
+        )
+        scores = dict(scored)
+        matches = [match for match in scored if match[1] >= min_score][:3]
+        suggested = getattr(task, "suggested_specialist", None)
+        if suggested in self.specialists:
+            task.assigned_specialist = suggested
+            task.candidate_specialists = [(suggested, scores.get(suggested, 0.0))] + [
+                match for match in matches if match[0] != suggested
+            ][:2]
+            return "planner"
+        if matches:
+            task.assigned_specialist = matches[0][0]
+            task.candidate_specialists = matches
+            return "match"
+        task.assigned_specialist = fallback
+        task.candidate_specialists = [(fallback, 0.0)]
+        return "fallback"
+
+    def _idf(self, term: str) -> float:
+        """Rarer words across the indexed roster count for more."""
+        if self._document_frequency is None:
+            frequency: Dict[str, int] = {}
+            for metadata in self.specialists.values():
+                for known in metadata.terms:
+                    frequency[known] = frequency.get(known, 0) + 1
+            self._document_frequency = frequency
+        total = len(self.specialists)
+        return math.log((total + 1) / (self._document_frequency.get(term, 0) + 0.5))
 
     def _match_single_capability(self, required_cap: str) -> List[CapabilityMatch]:
         """
         Match a single required capability against all specialists.
 
         Scoring:
-        - 1.0: Exact match in capabilities
-        - 0.8: Fuzzy match in capabilities (>0.8 similarity)
-        - 0.5: Fuzzy match in capabilities (>0.6 similarity)
-        - 0.4: Exact match in expertise
-        - 0.3: Fuzzy match in expertise
-        - 0.2: Department relevance heuristic
-
-        Args:
-            required_cap: A single required capability (normalized to lowercase)
-
-        Returns:
-            List of CapabilityMatch objects
+        - 1.0: exact capability-name match
+        - up to 0.95: IDF-weighted word overlap with the specialist's role
+          title (weight 3), capability names (2), expertise (1.5), and
+          capability descriptions/tasks (1). Words no specialist uses still
+          count in the denominator, so an unrelated request scores low.
         """
+        exact = set(self.capability_map.get(required_cap, []))
+        terms = capability_terms(required_cap)
+        weights = {term: self._idf(term) for term in terms}
+        denominator = _ROLE_WEIGHT * sum(weights.values())
+
         matches: List[CapabilityMatch] = []
-
-        # 1. Exact match in capability map
-        if required_cap in self.capability_map:
-            for slug in self.capability_map[required_cap]:
-                matches.append(CapabilityMatch(
-                    specialist_slug=slug,
-                    score=1.0,
-                    match_type='exact',
-                    matched_on=required_cap,
-                ))
-
-        # 2. Fuzzy match in capabilities
-        for capability, slugs in self.capability_map.items():
-            similarity = self._string_similarity(required_cap, capability)
-
-            if similarity > 0.8:
-                for slug in slugs:
-                    # Avoid duplicates from exact match
-                    if not any(m.specialist_slug == slug and m.score >= 0.8 for m in matches):
-                        matches.append(CapabilityMatch(
-                            specialist_slug=slug,
-                            score=0.8,
-                            match_type='fuzzy',
-                            matched_on=capability,
-                        ))
-            elif similarity > 0.6:
-                for slug in slugs:
-                    if not any(m.specialist_slug == slug and m.score >= 0.5 for m in matches):
-                        matches.append(CapabilityMatch(
-                            specialist_slug=slug,
-                            score=0.5,
-                            match_type='fuzzy',
-                            matched_on=capability,
-                        ))
-
-        # 3. Exact match in expertise map
-        if required_cap in self.expertise_map:
-            for slug in self.expertise_map[required_cap]:
-                if not any(m.specialist_slug == slug and m.score >= 0.4 for m in matches):
-                    matches.append(CapabilityMatch(
-                        specialist_slug=slug,
-                        score=0.4,
-                        match_type='expertise',
-                        matched_on=required_cap,
-                    ))
-
-        # 4. Fuzzy match in expertise
-        for expertise, slugs in self.expertise_map.items():
-            similarity = self._string_similarity(required_cap, expertise)
-
-            if similarity > 0.7:
-                for slug in slugs:
-                    if not any(m.specialist_slug == slug and m.score >= 0.3 for m in matches):
-                        matches.append(CapabilityMatch(
-                            specialist_slug=slug,
-                            score=0.3,
-                            match_type='expertise_fuzzy',
-                            matched_on=expertise,
-                        ))
-
-        # 5. Department heuristic
-        dept_matches = self._match_department_heuristic(required_cap)
-        for slug in dept_matches:
-            if not any(m.specialist_slug == slug for m in matches):
-                matches.append(CapabilityMatch(
-                    specialist_slug=slug,
-                    score=0.2,
-                    match_type='department',
-                    matched_on=None,
-                ))
-
+        for slug, metadata in self.specialists.items():
+            if slug in exact:
+                matches.append(CapabilityMatch(slug, 1.0, 'exact', required_cap))
+                continue
+            if not denominator:
+                continue
+            overlap = [term for term in terms if term in metadata.terms]
+            score = _MAX_WORD_SCORE * sum(
+                weights[term] * metadata.terms[term] for term in overlap
+            ) / denominator
+            if score >= _MIN_WORD_SCORE:
+                matches.append(CapabilityMatch(slug, score, 'words', ", ".join(overlap)))
         return matches
-
-    def _string_similarity(self, a: str, b: str) -> float:
-        """
-        Calculate similarity between two strings using SequenceMatcher.
-
-        Args:
-            a: First string
-            b: Second string
-
-        Returns:
-            Similarity score (0.0-1.0)
-        """
-        # Check for substring matches first (common pattern)
-        if a in b or b in a:
-            return 0.85
-
-        # Use SequenceMatcher for fuzzy matching
-        return SequenceMatcher(None, a, b).ratio()
-
-    def _match_department_heuristic(self, required_cap: str) -> List[str]:
-        """
-        Match capability to department using heuristics.
-
-        This is a fallback for when no capability/expertise matches.
-
-        Args:
-            required_cap: Required capability
-
-        Returns:
-            List of specialist slugs from relevant department
-        """
-        # Department keyword mapping
-        dept_keywords = {
-            'strategy': ['strategy', 'research', 'analysis', 'market', 'planning', 'data'],
-            'producers': ['content', 'writing', 'copy', 'design', 'creative', 'narrative', 'video'],
-            'commerce': ['seo', 'marketing', 'sales', 'conversion', 'growth', 'revenue', 'pricing'],
-            'tech': ['technical', 'software', 'automation', 'development', 'engineering', 'code'],
-            'health-lifestyle': ['health', 'wellness', 'habit', 'meditation', 'stoic', 'fitness'],
-            'knowledge': ['legal', 'law', 'tax', 'finance', 'investment', 'accounting'],
-        }
-
-        # Find matching department
-        for dept, keywords in dept_keywords.items():
-            if any(keyword in required_cap for keyword in keywords):
-                # Return all specialists from this department
-                return [
-                    slug for slug, meta in self.specialists.items()
-                    if meta.department == dept
-                ]
-
-        return []
 
     def get_specialist_metadata(self, slug: str) -> Optional[SpecialistMetadata]:
         """Get metadata for a specific specialist."""

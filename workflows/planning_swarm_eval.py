@@ -19,6 +19,7 @@ from orchestrator.capability_index import CapabilityIndex
 from orchestrator.execution_planner import ExecutionPlanner
 from orchestrator.task_analyzer import Task, TaskAnalysisError, TaskAnalyzer
 from workflows.constants import SpecialistSlugs
+from workflows.schemas.swarm import SwarmConfig
 
 
 STAFF_DIR = PROJECT_ROOT / "staff"
@@ -86,14 +87,10 @@ def _assign_specialists(tasks: list[Task], staff_dir: Path) -> list[Task]:
     """Run capability matching against the active roster."""
     index = CapabilityIndex(staff_dir)
 
+    min_score = SwarmConfig().min_capability_match_score
     for task in tasks:
-        matches = index.match_specialists(task.required_capabilities, min_score=0.3, max_results=3)
-        if matches:
-            task.assigned_specialist = matches[0][0]
-            task.candidate_specialists = matches
-        else:
-            task.assigned_specialist = SpecialistSlugs.CHIEF_OF_STAFF
-            task.candidate_specialists = [(SpecialistSlugs.CHIEF_OF_STAFF, 0.0)]
+        # Same rule SwarmRunner uses, so evals test the real assignment.
+        index.assign(task, min_score=min_score, fallback=SpecialistSlugs.CHIEF_OF_STAFF)
 
     return tasks
 

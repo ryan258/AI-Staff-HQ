@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections import defaultdict, deque
 from dataclasses import dataclass
-from typing import Dict, List, Set
+from typing import Dict, List
 
 from orchestrator.task_analyzer import Task
 from tools.engine.state import validate_identifier
@@ -325,33 +325,3 @@ class ExecutionPlanner:
             lines.append("")
 
         return "\n".join(lines)
-
-    def get_critical_path(self, plan: ExecutionPlan) -> List[str]:
-        """
-        Identify the critical path (longest dependency chain) in the plan.
-
-        Args:
-            plan: ExecutionPlan to analyze
-
-        Returns:
-            List of task IDs in the critical path
-        """
-        if not plan.waves:
-            return []
-
-        # Find the wave with the most dependencies upstream
-        max_depth = len(plan.waves)
-
-        # Get last wave's tasks as potential end points
-        last_wave = plan.waves[-1]
-
-        # For simplicity, return the longest chain by counting waves
-        # A more sophisticated version would track actual dependency chains
-        critical_path = []
-
-        for wave in plan.waves:
-            if wave.tasks:
-                # Add first task from each wave as representative
-                critical_path.append(wave.tasks[0].id)
-
-        return critical_path

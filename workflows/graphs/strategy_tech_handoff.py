@@ -130,7 +130,7 @@ def main():
     parser.add_argument(
         "--log-dir",
         type=Path,
-        help="Directory for graph run logs (default: logs/graphs).",
+        help="Directory for graph run logs (default: ~/.ai-staff-hq/runs, RUNS_DIR).",
     )
 
     args = parser.parse_args()

@@ -3,9 +3,6 @@
 
 from __future__ import annotations
 
-import json
-import re
-import argparse
 from pathlib import Path
 from typing import Optional, Literal
 import sys
@@ -164,7 +161,7 @@ def build_graph(runner: GraphRunner, *, include_experimental: bool = False):
                 except Exception as fallback_error:
                     # Log the fallback failure - DO NOT SUPPRESS
                     print(f"ERROR: Chief-of-Staff fallback also failed: {fallback_error}", file=sys.stderr)
-                    response += f"\n\n[Fallback Failed]: Chief-of-Staff could not handle the task."
+                    response += "\n\n[Fallback Failed]: Chief-of-Staff could not handle the task."
 
         # Record result
         result_entry = {

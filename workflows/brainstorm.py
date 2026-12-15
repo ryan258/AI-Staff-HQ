@@ -14,7 +14,6 @@ Flow:
 """
 
 import sys
-import os
 from pathlib import Path
 from rich.console import Console
 from rich.panel import Panel
@@ -31,6 +30,7 @@ dotfiles_root = project_root.parent
 sys.path.insert(0, str(dotfiles_root))
 
 try:
+    from tools.engine.config import get_config
     from tools.engine.core import load_specialist
     from workflows.constants import SpecialistSlugs
     from ui.theme import RICH_THEME
@@ -58,9 +58,9 @@ def main():
 
     # 1. Initialize Agents
     with console.status("[bold]Loading specialists...[/bold]"):
-        market_analyst = load_specialist(SpecialistSlugs.MARKET_ANALYST, staff_dir)
-        creative_strategist = load_specialist(SpecialistSlugs.CREATIVE_STRATEGIST, staff_dir)
-        chief_of_staff = load_specialist(SpecialistSlugs.CHIEF_OF_STAFF, staff_dir)
+        market_analyst = load_specialist(SpecialistSlugs.MARKET_ANALYST, staff_dir, session_root=get_config().run_session_dir)
+        creative_strategist = load_specialist(SpecialistSlugs.CREATIVE_STRATEGIST, staff_dir, session_root=get_config().run_session_dir)
+        chief_of_staff = load_specialist(SpecialistSlugs.CHIEF_OF_STAFF, staff_dir, session_root=get_config().run_session_dir)
 
     # 2. Market Analysis
     console.print(f"\n[bold accent]Phase 1: Market Analysis ({market_analyst.schema.specialist})[/bold accent]")

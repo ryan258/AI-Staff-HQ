@@ -12,7 +12,6 @@ from tools.engine.roster import get_specialist_slugs
 
 # Configuration Constants
 CACHE_KEY_SEPARATOR = "::"
-DEFAULT_GRAPH_LOG_DIR = Path("logs") / "graphs"
 
 
 
@@ -26,51 +25,16 @@ class GraphNodes:
 
 
 class SpecialistSlugs:
-    """Centralized specialist slug constants.
+    """Specialist slugs referenced by code; each must match a YAML filename in staff/.
 
-    These slugs must match the YAML filenames in the staff/ directory.
+    Only slugs the code uses live here; add one when code needs it.
     """
-    # Strategy Department
     CHIEF_OF_STAFF = "chief-of-staff"
     MARKET_ANALYST = "market-analyst"
     CREATIVE_STRATEGIST = "creative-strategist"
-    ALCHEMIST = "alchemist"
-    CARTOGRAPHER_INVISIBLE = "cartographer-invisible"
-    ETHICIST = "ethicist"
-    SCENARIO_PLANNER = "scenario-planner"
-    ETYMOLOGIST_DECAY = "etymologist-decay"
-
-    # Tech Department
     SOFTWARE_ARCHITECT = "software-architect"
-    TOOLMAKER = "toolmaker"
     QUALITY_CONTROL_SPECIALIST = "quality-control-specialist"
-    INFINITE_LOOPER = "infinite-looper"
-    IRONY_DETECTOR = "irony-detector"
-    HANDYMAN = "handyman"
-
-    # Knowledge Department
-    LIBRARIAN_BABEL = "librarian-babel"
-    ANTIQUARIAN = "antiquarian"
-    ARCHIVIST_SILENCE = "archivist-silence"
-    LOCAL_HISTORIAN = "local-historian"
-
-    # Health & Lifestyle Department
-    SHADOW_WORKER = "shadow-worker"
-    ACTIVE_IMAGINATION_GUIDE = "active-imagination-guide"
-    HUMANIST = "humanist"
-    XENOBIOLOGIST = "xenobiologist"
-
-    # Producers Department
-    SYMBOLIST = "symbolist"
-    MYTHOLOGIST = "mythologist"
-    MIRROR_MAKER = "mirror-maker"
-    TRANSLATOR_SILENCE = "translator-silence"
-    NARRATOR = "narrator"
-    DREAM_NAVIGATOR = "dream-navigator"
-    FORENSIC_CONSULTANT = "forensic-consultant"
-    DIALECT_COACH = "dialect-coach"
-    BETA_READER = "beta-reader"
-    CREATIVE_WRITER = "creative-writer"
+    TOOLMAKER = "toolmaker"
 
 
 def get_available_specialists(

@@ -199,3 +199,53 @@ def test_task_analyzer_falls_back_when_structured_output_fails():
     assert breakdown.tasks[0].id == "task_1"
     assert breakdown.tasks[0].description == "Fallback parsed task"
 
+
+
+def test_task_analyzer_keeps_planner_specialist_choice():
+    """The planner may name a specialist per task; a bad value is dropped, not fatal."""
+    analyzer = TaskAnalyzer(MagicMock())
+    tasks = analyzer._parse_task_json(json.dumps([
+        {"id": "t1", "description": "Write it", "required_capabilities": ["copywriting"],
+         "depends_on": [], "priority": 1, "specialist": " Copywriter "},
+        {"id": "t2", "description": "Check it", "required_capabilities": ["qa"],
+         "depends_on": [], "priority": 1, "specialist": ["not", "a", "slug"]},
+    ]))
+    assert [t.suggested_specialist for t in tasks] == ["copywriter", None]
+
+
+def test_analysis_prompt_lists_roles_and_asks_for_specialist():
+    analyzer = TaskAnalyzer(MagicMock())
+    prompt = analyzer._build_analysis_prompt(
+        "Plan a launch",
+        ["copywriter"],
+        specialist_roles={"copywriter": "Conversion Copy & Brand Messaging Specialist"},
+    )
+    assert "copywriter: Conversion Copy & Brand Messaging Specialist" in prompt
+    assert '"specialist"' in prompt
+
+
+def test_structured_planning_sends_chief_of_staff_prompt_and_token_cap():
+    """Planning must carry the Chief of Staff's own instructions and the budgeted max_tokens."""
+    from langchain_core.messages import SystemMessage
+    from orchestrator.swarm_runner import SwarmRunner
+    from orchestrator.task_analyzer import TaskItem, TaskPlan
+
+    runner = MagicMock(spec=SwarmRunner)
+    runner.query_agent_with_budget.side_effect = (
+        lambda agent, prompt, state=None, label="", invoker=None: invoker(prompt, 321)
+    )
+    plan = TaskPlan(tasks=[TaskItem(id="task_1", description="d", required_capabilities=["analysis"])])
+    capped_llm = MagicMock()
+    capped_llm.with_structured_output.return_value.invoke.return_value = plan
+    agent = MagicMock()
+    agent.system_prompt = "You are the Chief of Staff."
+    agent.llm.model_copy.return_value = capped_llm
+    runner.get_agent.return_value = agent
+
+    breakdown = TaskAnalyzer(runner).analyze_brief("Plan it")
+
+    assert breakdown.tasks[0].id == "task_1"
+    agent.llm.model_copy.assert_called_once_with(update={"max_tokens": 321})
+    messages = capped_llm.with_structured_output.return_value.invoke.call_args.args[0]
+    assert isinstance(messages[0], SystemMessage)
+    assert messages[0].content == "You are the Chief of Staff."

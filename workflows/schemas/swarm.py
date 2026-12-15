@@ -45,7 +45,7 @@ class SwarmState(TypedDict, total=False):
     # Configuration
     max_parallel: int
     enable_parallel: bool
-    context_strategy: str  # 'dependencies_only', 'full', 'summary'
+    context_strategy: str  # only 'dependencies_only' is implemented
     verbose: bool  # Show detailed progress output
     stream_output: bool  # Stream task outputs as JSON events
     status: str
@@ -60,6 +60,9 @@ class SwarmState(TypedDict, total=False):
     total_completion_tokens: int
     budget_ledger: Dict[str, Any]
     budget_exceeded: bool
+    run_started_at: float  # epoch seconds, for wall-clock metrics
+    resumed_from_tokens: int  # tokens the run had used before a resume
+    wave_duration_seconds: float
 
 
 @dataclass
@@ -89,7 +92,8 @@ class SwarmMetrics:
     total_prompt_tokens: int = 0
     total_completion_tokens: int = 0
     total_tokens: int = 0
-    estimated_cost_usd: float = 0.0
+    # ponytail: None until routing config carries output prices; 0.0 claimed a cost we never computed.
+    estimated_cost_usd: Optional[float] = None
 
     # Errors
     failed_tasks: int = 0
@@ -146,8 +150,10 @@ class SwarmConfig:
     enable_parallel: bool = True
 
     # Context management
-    context_strategy: str = 'dependencies_only'  # 'dependencies_only', 'full', 'summary'
-    max_context_tokens: int = 2000  # Truncate individual results
+    # ponytail: only dependency context is implemented; other values warn.
+    context_strategy: str = 'dependencies_only'
+    max_context_tokens: int = 2000  # Truncate each dependency result
+    max_synthesis_tokens_per_task: int = 3000  # Truncate each output fed to synthesis
 
     # Cost control
     max_budget_tokens: Optional[int] = None  # Halt if exceeded
@@ -206,8 +212,13 @@ class SwarmConfig:
         if self.max_parallel > 20:
             warnings.append("max_parallel > 20 may cause rate limiting")
 
-        if self.context_strategy not in {'dependencies_only', 'full', 'summary'}:
-            warnings.append(f"Invalid context_strategy: {self.context_strategy}")
+        if self.context_strategy != 'dependencies_only':
+            warnings.append(
+                f"context_strategy '{self.context_strategy}' is not implemented; using dependencies_only"
+            )
+
+        if self.max_synthesis_tokens_per_task < 100:
+            warnings.append("max_synthesis_tokens_per_task too low (< 100)")
 
         if self.max_context_tokens < 100:
             warnings.append("max_context_tokens too low (< 100)")

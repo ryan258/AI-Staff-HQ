@@ -8,11 +8,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, TypedDict
 
-from langgraph.graph import StateGraph, END
+from langgraph.graph import StateGraph
 
+from tools.engine.config import get_config
 from tools.engine.core import load_specialist, redact_sensitive_text, write_private_json_atomic
 from tools.engine.utils import build_semantic_run_filename
-from workflows.constants import CACHE_KEY_SEPARATOR, DEFAULT_GRAPH_LOG_DIR
+from workflows.constants import CACHE_KEY_SEPARATOR
 
 
 class GraphState(TypedDict, total=False):
@@ -65,7 +66,8 @@ def _default_agent_loader(
         staff_dir,
         model_override=model_override,
         temperature=temperature,
-        session_id=session_id
+        session_id=session_id,
+        session_root=get_config().run_session_dir,
     )
 
 
@@ -88,7 +90,7 @@ class GraphRunner:
         self.temperature = temperature
         self.approval_handler = approval_handler
         self.auto_approve = auto_approve
-        self.log_dir = log_dir or DEFAULT_GRAPH_LOG_DIR
+        self.log_dir = log_dir or get_config().runs_dir
         self.agent_loader = agent_loader or _default_agent_loader
         self._agent_cache: Dict[str, Any] = {}
 

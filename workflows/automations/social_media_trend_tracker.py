@@ -16,8 +16,12 @@ if __name__ == '__main__':
 
     parser = argparse.ArgumentParser(description='Get trending topics from a social media API.')
     parser.add_argument('api_url', type=str, help='The URL of the social media API.')
-    parser.add_argument('api_key', type=str, help='Your API key for the social media API.')
-
     args = parser.parse_args()
-    trends = get_trending_topics(args.api_url, args.api_key)
+    # The key comes from the environment: a command-line argument is visible
+    # to every process on the machine through `ps`.
+    import os
+    api_key = os.environ.get('TREND_API_KEY', '')
+    if not api_key:
+        parser.error('set TREND_API_KEY in the environment (not on the command line)')
+    trends = get_trending_topics(args.api_url, api_key)
     print(trends)

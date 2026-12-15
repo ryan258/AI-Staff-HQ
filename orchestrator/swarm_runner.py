@@ -8,22 +8,92 @@ import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from threading import Lock
 from datetime import datetime, timezone
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, Optional, Tuple
 
 from langgraph.graph import END, StateGraph
 
 from orchestrator.capability_index import CapabilityIndex
-from orchestrator.execution_planner import ExecutionPlanner, ExecutionWave
-from orchestrator.graph_runner import GraphRunner, GraphState, build_state_graph
-from tools.engine.core import write_private_json_atomic
+from orchestrator.execution_planner import ExecutionPlan, ExecutionPlanner, ExecutionWave
+from orchestrator.graph_runner import GraphRunner
 from tools.engine.state import validate_identifier
 from orchestrator.task_analyzer import Task, TaskAnalyzer, TaskBreakdown
 from tools.engine.tokens import truncate_to_tokens
-from tools.engine.utils import redact_secrets
 from workflows.constants import GraphNodes, SpecialistSlugs
 from workflows.schemas.swarm import SwarmConfig, SwarmMetrics, SwarmState
+
+
+# Lowest word-match score at which a runner-up specialist may take over a
+# failed task; below it the Chief of Staff handles the task instead.
+MIN_FALLBACK_SCORE = 0.5
+
+_TASK_FIELDS = {field.name for field in fields(Task)}
+
+
+class ResumeError(ValueError):
+    """A saved run cannot be resumed (already finished, or no saved plan)."""
+
+
+def load_saved_swarm_state(log_path: Path) -> SwarmState:
+    """Rebuild a planning run from its JSON log so unfinished work can rerun.
+
+    Completed tasks keep their results; every other task is reset to run again.
+    Raises ResumeError for a finished run or one saved before its plan existed.
+    """
+    log = json.loads(Path(log_path).read_text())
+    state = dict(log.get("state") or {})
+    if log.get("status") == "COMPLETED":
+        raise ResumeError(f"run {log.get('run_id')} already finished; nothing to resume")
+    saved_plan = state.get("execution_plan")
+    if not isinstance(saved_plan, dict) or not state.get("task_map"):
+        raise ResumeError(
+            "this run stopped before it made a plan, so there is no saved plan to resume; "
+            "start it again with its brief"
+        )
+    validate_identifier(str(state.get("run_id", "")), "run_id")
+
+    task_map: Dict[str, Task] = {}
+    for task_id, saved in state["task_map"].items():
+        task = Task(**{key: value for key, value in saved.items() if key in _TASK_FIELDS})
+        task.candidate_specialists = [tuple(pair) for pair in task.candidate_specialists or []]
+        if task.status != "completed":
+            task.status, task.result = None, None
+        task_map[task_id] = task
+
+    state["task_map"] = task_map
+    state["execution_plan"] = ExecutionPlan(
+        waves=[
+            ExecutionWave(
+                wave_id=wave["wave_id"],
+                tasks=[task_map[saved["id"]] for saved in wave["tasks"]],
+                parallel=wave["parallel"],
+            )
+            for wave in saved_plan["waves"]
+        ],
+        total_tasks=saved_plan["total_tasks"],
+        parallel_tasks=saved_plan["parallel_tasks"],
+        sequential_tasks=saved_plan["sequential_tasks"],
+    )
+    breakdown = state.get("task_breakdown") or {}
+    state["task_breakdown"] = TaskBreakdown(
+        tasks=list(task_map.values()),
+        original_brief=breakdown.get("original_brief", state.get("user_brief", "")),
+        raw_response=breakdown.get("raw_response", ""),
+        parse_success=breakdown.get("parse_success", True),
+    )
+    state["steps"] = log.get("steps", [])
+    state["completed_task_ids"] = [tid for tid, task in task_map.items() if task.status == "completed"]
+    state["resumed_from_tokens"] = int(state.get("total_tokens_used") or 0)
+    # Outcome and budget belong to the resumed part only.
+    for key in ("failed_task_ids", "blocked_task_ids", "completed_waves"):
+        state[key] = []
+    for key in ("final_output", "error", "metrics", "approved", "approval_required",
+                "budget_ledger", "budget_reserved_tokens", "logging_error"):
+        state.pop(key, None)
+    state.update(status="RUNNING", budget_exceeded=False, total_tokens_used=0,
+                 total_prompt_tokens=0, total_completion_tokens=0, run_started_at=time.time())
+    return state
 
 
 class BudgetExceededError(RuntimeError):
@@ -145,11 +215,43 @@ class SwarmRunner(GraphRunner):
             'total_prompt_tokens': 0,
             'total_completion_tokens': 0,
             'budget_exceeded': False,
+            'run_started_at': time.time(),
         }
         if run_id is not None:
             initial_state['run_id'] = run_id
 
         return self.run_graph(graph, initial_state)
+
+    def resume_swarm(self, log_path: Path) -> SwarmState:
+        """Finish a stopped run: rerun its unfinished tasks, then synthesis.
+
+        The run keeps its ID, log and folder. ``max_budget_tokens`` applies to
+        the resumed part only; earlier usage is kept as ``resumed_from_tokens``.
+        """
+        state = load_saved_swarm_state(log_path)
+        state.update(
+            max_parallel=self.config.max_parallel,
+            enable_parallel=self.config.enable_parallel,
+            verbose=self.verbose,
+            stream_output=self.stream_output,
+            max_budget_tokens=self.config.max_budget_tokens,
+        )
+        remaining = len(state["task_map"]) - len(state["completed_task_ids"])
+        print(
+            f"Resuming run {state['run_id']}: {remaining} unfinished task"
+            f"{'' if remaining == 1 else 's'}, then the final combining step",
+            file=sys.stderr,
+        )
+        self.record_step(state, "resume", {"previous_tokens": state["resumed_from_tokens"],
+                                           "unfinished_tasks": remaining})
+
+        graph = StateGraph(SwarmState)
+        graph.add_node(GraphNodes.WAVE_EXECUTION, self._wave_execution_node)
+        graph.add_node(GraphNodes.SYNTHESIS, self._synthesis_node)
+        graph.add_edge(GraphNodes.WAVE_EXECUTION, GraphNodes.SYNTHESIS)
+        graph.add_edge(GraphNodes.SYNTHESIS, END)
+        graph.set_entry_point(GraphNodes.WAVE_EXECUTION)
+        return self.run_graph(graph.compile(), state)
 
     def _build_swarm_graph(self) -> Any:
         """
@@ -203,6 +305,9 @@ class SwarmRunner(GraphRunner):
             session_id=state.get('run_id'),
             available_specialists=available_specialists,
             state=state,
+            specialist_roles={
+                slug: meta.role for slug, meta in self.capability_index.specialists.items()
+            },
         )
 
         # Validate breakdown
@@ -240,28 +345,21 @@ class SwarmRunner(GraphRunner):
 
         match_scores = []
         unmatched_capabilities = []
+        planner_assigned = 0
 
-        # Match each task to specialists
+        # Planner pick, else best word match, else Chief of Staff; candidates
+        # after the first are fallbacks.
         for task in breakdown.tasks:
-            matches = self.capability_index.match_specialists(
-                task.required_capabilities,
+            how = self.capability_index.assign(
+                task,
                 min_score=self.config.min_capability_match_score,
-                max_results=3,  # Keep top 3 for fallback
+                fallback=SpecialistSlugs.CHIEF_OF_STAFF,
             )
-
-            if matches:
-                # Assign top match
-                task.assigned_specialist = matches[0][0]
-                task.candidate_specialists = matches
-                match_scores.append(matches[0][1])
-            else:
-                # Fallback to Chief of Staff
-                task.assigned_specialist = SpecialistSlugs.CHIEF_OF_STAFF
-                task.candidate_specialists = [(SpecialistSlugs.CHIEF_OF_STAFF, 0.5)]
-                match_scores.append(0.0)
+            if how == "planner":
+                planner_assigned += 1
+            elif how == "fallback":
                 unmatched_capabilities.extend(task.required_capabilities)
-
-            # Update task_map
+            match_scores.append(task.candidate_specialists[0][1])
             task_map[task.id] = task
 
         avg_match_score = sum(match_scores) / len(match_scores) if match_scores else 0.0
@@ -269,6 +367,7 @@ class SwarmRunner(GraphRunner):
         self.record_step(state, GraphNodes.CAPABILITY_MATCHING, {
             'avg_match_score': avg_match_score,
             'unmatched_capabilities': unmatched_capabilities,
+            'planner_assigned': planner_assigned,
             'duration_seconds': time.time() - start_time,
         })
 
@@ -308,7 +407,15 @@ class SwarmRunner(GraphRunner):
         }
 
     def _wave_execution_node(self, state: SwarmState) -> SwarmState:
-        """Node 4: Execute all waves in the execution plan."""
+        """Node 4: Execute all waves, recording wall-clock time for metrics."""
+        start = time.time()
+        try:
+            return self._execute_waves(state)
+        finally:
+            state['wave_duration_seconds'] = time.time() - start
+
+    def _execute_waves(self, state: SwarmState) -> SwarmState:
+        """Run approval gate and waves in order."""
         execution_plan: ExecutionPlan = state['execution_plan']
         task_map: Dict[str, Task] = state['task_map']
 
@@ -340,7 +447,10 @@ class SwarmRunner(GraphRunner):
                 state['status'] = "BLOCKED"
                 for wave in execution_plan.waves:
                     for task in wave.tasks:
+                        if task.status == "completed":  # kept from an earlier run
+                            continue
                         task.result = "[BLOCKED] Execution approval required"
+                        task.status = "blocked"
                         state.setdefault('blocked_task_ids', []).append(task.id)
                         # Keep the historical list populated for callers that
                         # use it as "not completed"; the authoritative run
@@ -354,6 +464,14 @@ class SwarmRunner(GraphRunner):
 
         # Execute each wave
         for wave_idx, wave in enumerate(execution_plan.waves, 1):
+            # A resumed run keeps finished tasks; only the rest execute.
+            pending = [task for task in wave.tasks if task.status != "completed"]
+            if not pending:
+                print(f"\n>>> Wave {wave_idx}/{total_waves}: already done", file=sys.stderr)
+                state['completed_waves'].append(wave.wave_id)
+                continue
+            if len(pending) < len(wave.tasks):
+                wave = ExecutionWave(wave_id=wave.wave_id, tasks=pending, parallel=wave.parallel)
             specialist_count = len(wave.tasks)
             mode_str = "parallel" if wave.parallel else "sequential"
 
@@ -449,36 +567,13 @@ class SwarmRunner(GraphRunner):
                         # Update task and map
                         completed_task.result = result
                         task_map[completed_task.id] = completed_task
-                        if result.startswith("[ERROR]") or completed_task.id in state.get('failed_task_ids', []):
+                        if completed_task.status != "completed":
                             if completed_task.id not in state['failed_task_ids']:
                                 state['failed_task_ids'].append(completed_task.id)
                         else:
                             state['completed_task_ids'].append(completed_task.id)
 
-                    # Stream task output if enabled
-                    if state.get('stream_output', False):
-                        self._stream_task_output(completed_task, result, duration)
-
-                    # Typed task outcome message
-                    is_failed = completed_task.id in state.get('failed_task_ids', []) or result.startswith("[ERROR]") or result.startswith("[BLOCKED]")
-                    if is_failed:
-                        if state.get('verbose', False):
-                            print(
-                                f"  ✗ Failed {completed_task.id} "
-                                f"({completed_task.assigned_specialist}, {duration:.1f}s)",
-                                file=sys.stderr
-                            )
-                        else:
-                            print(f"  ✗ Failed {completed_task.id}", file=sys.stderr)
-                    else:
-                        if state.get('verbose', False):
-                            print(
-                                f"  ✓ Completed {completed_task.id} "
-                                f"({completed_task.assigned_specialist}, {duration:.1f}s)",
-                                file=sys.stderr
-                            )
-                        else:
-                            print(f"  ✓ Completed {completed_task.id}", file=sys.stderr)
+                    self._report_task_outcome(completed_task, result, duration, state)
 
                 except Exception as exc:
                     error_msg = f"Task {task.id} generated exception: {exc}"
@@ -499,6 +594,7 @@ class SwarmRunner(GraphRunner):
                     with self.state_lock:
                         # Mark as failed
                         task.result = f"[ERROR] {error_msg}"
+                        task.status = "failed"
                         task_map[task.id] = task
                         state['failed_task_ids'].append(task.id)
 
@@ -529,36 +625,13 @@ class SwarmRunner(GraphRunner):
         # Store result
         task.result = result
         task_map[task.id] = task
-        if result.startswith("[ERROR]") or task.id in state.get('failed_task_ids', []):
+        if task.status != "completed":
             if task.id not in state['failed_task_ids']:
                 state['failed_task_ids'].append(task.id)
         else:
             state['completed_task_ids'].append(task.id)
 
-        # Stream task output if enabled
-        if state.get('stream_output', False):
-            self._stream_task_output(task, result, duration)
-
-        # Typed task outcome message
-        is_failed = task.id in state.get('failed_task_ids', []) or result.startswith("[ERROR]") or result.startswith("[BLOCKED]")
-        if is_failed:
-            if state.get('verbose', False):
-                print(
-                    f"  ✗ Failed {task.id} "
-                    f"({task.assigned_specialist}, {duration:.1f}s)",
-                    file=sys.stderr
-                )
-            else:
-                print(f"  ✗ Failed {task.id}", file=sys.stderr)
-        else:
-            if state.get('verbose', False):
-                print(
-                    f"  ✓ Completed {task.id} "
-                    f"({task.assigned_specialist}, {duration:.1f}s)",
-                    file=sys.stderr
-                )
-            else:
-                print(f"  ✓ Completed {task.id}", file=sys.stderr)
+        self._report_task_outcome(task, result, duration, state)
 
         # Log execution
         self.record_step(state, f"task_{task.id}", {
@@ -568,6 +641,24 @@ class SwarmRunner(GraphRunner):
             'duration_seconds': duration,
             'result_length': len(result),
         })
+
+    def _report_task_outcome(
+        self,
+        task: Task,
+        result: str,
+        duration: float,
+        state: SwarmState,
+    ) -> None:
+        """Stream the task event (if enabled) and print its one-line outcome."""
+        if state.get('stream_output', False):
+            self._stream_task_output(task, result, duration)
+        mark = "✓ Completed" if task.status == "completed" else "✗ Failed"
+        detail = (
+            f" ({task.assigned_specialist}, {duration:.1f}s)"
+            if state.get('verbose', False)
+            else ""
+        )
+        print(f"  {mark} {task.id}{detail}", file=sys.stderr)
 
     def _stream_task_output(
         self,
@@ -594,9 +685,9 @@ class SwarmRunner(GraphRunner):
         if len(result) > max_preview:
             preview += "... [truncated]"
 
-        if result.startswith("[BLOCKED]"):
+        if task.status == "blocked":
             event_type = "task_blocked"
-        elif result.startswith("[ERROR]"):
+        elif task.status != "completed":
             event_type = "task_failed"
         else:
             event_type = "task_completed"
@@ -687,6 +778,8 @@ Please complete this task. Be thorough and specific in your response.
                 "calls": max(0, int(ledger.get("calls", 0) or 0)),
                 "failed_calls": max(0, int(ledger.get("failed_calls", 0) or 0)),
                 "overrun_calls": max(0, int(ledger.get("overrun_calls", 0) or 0)),
+                # Tokens beyond each call's reservation; already included in "used".
+                "overrun_tokens": max(0, int(ledger.get("overrun_tokens", 0) or 0)),
             }
         )
         state["budget_ledger"] = ledger
@@ -703,9 +796,14 @@ Please complete this task. Be thorough and specific in your response.
         state: SwarmState,
         prompt: str,
         label: str,
+        context_tokens: int = 0,
     ) -> BudgetReservation:
-        """Reserve prompt plus completion capacity under the run lock."""
-        prompt_tokens = self._estimate_tokens(prompt)
+        """Reserve prompt plus completion capacity under the run lock.
+
+        ``context_tokens`` covers what the agent sends besides the prompt
+        (system prompt and saved history).
+        """
+        prompt_tokens = self._estimate_tokens(prompt) + context_tokens
         with self.state_lock:
             ledger = self._ensure_budget_ledger(state)
             limit = ledger["limit"]
@@ -789,19 +887,17 @@ Please complete this task. Be thorough and specific in your response.
             if failed:
                 ledger["failed_calls"] += 1
 
-            # The provider receives max_tokens for bounded calls.  Clamp the
-            # ledger to the reservation as a second line of defense when a
-            # provider lies about usage or a fake/test provider ignores it.
+            # Record real usage. max_tokens bounds bounded calls; anything past
+            # the reservation is counted, flagged, and stops later calls via
+            # budget_exceeded rather than being hidden by a clamp.
             if prompt_tokens > reservation.prompt_tokens or completion_tokens > reservation.completion_tokens:
                 ledger["overrun_calls"] += 1
-            prompt_tokens = min(prompt_tokens, reservation.prompt_tokens)
-            completion_tokens = min(completion_tokens, reservation.completion_tokens)
+                ledger["overrun_tokens"] += (
+                    max(0, prompt_tokens - reservation.prompt_tokens)
+                    + max(0, completion_tokens - reservation.completion_tokens)
+                )
 
             limit = ledger["limit"]
-            if limit is not None:
-                remaining = max(0, int(limit) - ledger["used"])
-                prompt_tokens = min(prompt_tokens, remaining)
-                completion_tokens = min(completion_tokens, max(0, remaining - prompt_tokens))
 
             ledger["prompt_tokens"] += prompt_tokens
             ledger["completion_tokens"] += completion_tokens
@@ -836,7 +932,14 @@ Please complete this task. Be thorough and specific in your response.
                 return invoker(prompt, None)
             return agent.query(prompt)
 
-        reservation = self._reserve_budget(state, prompt, label)
+        # Custom invokers (structured planning) send the system prompt but no
+        # saved history; ordinary queries send both.
+        context_tokens = (
+            self._system_prompt_tokens(agent)
+            if invoker is not None
+            else self._agent_context_tokens(agent)
+        )
+        reservation = self._reserve_budget(state, prompt, label, context_tokens)
         try:
             if invoker is not None:
                 response = invoker(
@@ -856,13 +959,21 @@ Please complete this task. Be thorough and specific in your response.
                     else str(response)
                 )
             )
-            if self._budget_limit(state) is not None and len(response_text) > reservation.completion_tokens * 4:
-                response_text = response_text[: reservation.completion_tokens * 4]
             self._settle_budget(state, reservation, agent, response_text)
             return response_text if isinstance(response, str) else response
         except Exception:
             self._settle_budget(state, reservation, agent, "", failed=True)
             raise
+
+    def _agent_context_tokens(self, agent: Any) -> int:
+        """Estimate the system prompt and history an agent sends with each prompt."""
+        messages = getattr(getattr(agent, "state", None), "messages", None) or []
+        return sum(self._estimate_tokens(getattr(m, "content", "")) for m in messages)
+
+    def _system_prompt_tokens(self, agent: Any) -> int:
+        """Estimate an agent's system prompt, or 0 when it has none."""
+        system_prompt = getattr(agent, "system_prompt", None)
+        return self._estimate_tokens(system_prompt) if isinstance(system_prompt, str) else 0
 
     def _account_unstarted_attempt(self, state: SwarmState, prompt: str, label: str) -> None:
         """Count a failed agent construction/dispatch attempt without a provider call."""
@@ -875,6 +986,7 @@ Please complete this task. Be thorough and specific in your response.
     def _mark_task_budget_failure(self, task: Task, state: SwarmState, error: Exception) -> str:
         """Make budget exhaustion visible as a failed task and durable state."""
         message = str(error)
+        task.status = "failed"
         with self.state_lock:
             state["budget_exceeded"] = True
             if task.id not in state.setdefault("failed_task_ids", []):
@@ -925,7 +1037,9 @@ Please complete this task. Be thorough and specific in your response.
         budget_error: Optional[BudgetExceededError] = None
         for attempt in range(total_attempts):
             try:
-                return execute_attempt(task.assigned_specialist, prompt, "")
+                result = execute_attempt(task.assigned_specialist, prompt, "")
+                task.status = "completed"
+                return result
             except BudgetExceededError as exc:
                 budget_error = exc
                 last_error = exc
@@ -946,14 +1060,23 @@ Please complete this task. Be thorough and specific in your response.
             with self.state_lock:
                 if task.id not in state.setdefault('failed_task_ids', []):
                     state['failed_task_ids'].append(task.id)
+            task.status = "failed"
             return f"[ERROR] Task failed (fallback disabled): {last_error}"
 
-        # Try an alternative specialist only while a complete reservation is
-        # available.  BudgetExceededError deliberately stops the chain.
-        if task.candidate_specialists and len(task.candidate_specialists) > 1:
-            fallback_slug = task.candidate_specialists[1][0]
+        # Try an alternative specialist only when it is a credible match (a
+        # weak runner-up, e.g. brand-builder for architecture, is worse than
+        # the Chief of Staff) and a complete reservation is available.
+        # BudgetExceededError deliberately stops the chain.
+        alternative = (
+            task.candidate_specialists[1]
+            if task.candidate_specialists and len(task.candidate_specialists) > 1
+            else None
+        )
+        if alternative and alternative[1] >= MIN_FALLBACK_SCORE:
+            fallback_slug = alternative[0]
             try:
                 result = execute_attempt(fallback_slug, prompt, "_alt")
+                task.status = "completed"
                 with self.state_lock:
                     state['fallback_count'] = state.get('fallback_count', 0) + 1
                 return f"[Fallback: {fallback_slug}]\n{result}"
@@ -975,6 +1098,7 @@ Please complete this task. Be thorough and specific in your response.
                     cos_prompt,
                     "_cos",
                 )
+                task.status = "completed"
                 with self.state_lock:
                     state['fallback_count'] = state.get('fallback_count', 0) + 1
                 return f"[CoS Fallback]\n{result}"
@@ -988,6 +1112,7 @@ Please complete this task. Be thorough and specific in your response.
         with self.state_lock:
             if task.id not in state.setdefault('failed_task_ids', []):
                 state['failed_task_ids'].append(task.id)
+        task.status = "failed"
         return f"[ERROR] Task failed: {last_error}"
 
     def _synthesis_failure(
@@ -1050,14 +1175,27 @@ Please complete this task. Be thorough and specific in your response.
 
         task_map: Dict[str, Task] = state['task_map']
 
-        # Compile all task results
+        # Completed outputs, each bounded so a large run cannot overflow the
+        # final call; failed or blocked tasks are listed as gaps, not outputs.
         results_text = ""
+        gaps = []
         for task_id, task in task_map.items():
+            if task.status != "completed":
+                gaps.append(f"- {task_id} ({task.assigned_specialist}): {task.description}")
+                continue
             if task.result:
+                output = truncate_to_tokens(task.result, self.config.max_synthesis_tokens_per_task)
                 results_text += f"\n### {task_id}: {task.description}\n"
                 results_text += f"Specialist: {task.assigned_specialist}\n"
-                results_text += f"Output:\n{task.result}\n"
+                results_text += f"Output:\n{output}\n"
                 results_text += "\n" + "="*60 + "\n"
+        gaps_text = (
+            "\nGAPS (these tasks failed or were blocked; say what is missing, do not invent their results):\n"
+            + "\n".join(gaps)
+            + "\n"
+            if gaps
+            else ""
+        )
 
         # Build synthesis prompt
         prompt = f"""You are the Chief of Staff reviewing the completed work from your swarm of specialists.
@@ -1067,7 +1205,7 @@ ORIGINAL USER BRIEF:
 
 SPECIALIST OUTPUTS:
 {results_text}
-
+{gaps_text}
 TASK:
 Review all the specialist outputs above and synthesize them into a final, cohesive deliverable that fully addresses the user's brief.
 
@@ -1139,8 +1277,6 @@ Return the final synthesized output.
 
     def _calculate_metrics(self, state: SwarmState, synthesis_start: float) -> SwarmMetrics:
         """Calculate execution metrics."""
-        from orchestrator.execution_planner import ExecutionPlan
-
         execution_plan = state.get('execution_plan')
         task_map: Dict[str, Task] = state.get('task_map', {})
 
@@ -1163,15 +1299,24 @@ Return the final synthesized output.
             if step.get('step') == GraphNodes.CAPABILITY_MATCHING:
                 unmatched = step.get('unmatched_capabilities', [])
 
-        # Calculate total duration
-        total_duration = 0.0
-        for step in state.get('steps', []):
-            total_duration += step.get('duration_seconds', 0.0)
-
-        # Estimate theoretical sequential time
-        task_durations = [step.get('duration_seconds', 0) for step in state.get('steps', []) if step.get('step', '').startswith('task_')]
-        theoretical_sequential = sum(task_durations)
-        speedup_factor = theoretical_sequential / total_duration if total_duration > 0 else 1.0
+        # Wall-clock run time; summed step durations double-count parallel tasks.
+        task_durations = [
+            step.get('duration_seconds', 0)
+            for step in state.get('steps', [])
+            if step.get('step', '').startswith('task_')
+        ]
+        started = state.get('run_started_at')
+        if isinstance(started, (int, float)):
+            total_duration = max(0.0, time.time() - started)
+        else:
+            total_duration = sum(step.get('duration_seconds', 0.0) for step in state.get('steps', []))
+        wave_duration = state.get('wave_duration_seconds') or 0.0
+        speedup_factor = sum(task_durations) / wave_duration if wave_duration > 0 else 1.0
+        errors = [
+            f"{task.id} ({task.assigned_specialist}): {(task.result or '')[:200]}"
+            for task in task_map.values()
+            if task.status in ("failed", "blocked")
+        ]
 
         # Handle execution_plan (might be None or object)
         total_tasks = 0
@@ -1204,6 +1349,7 @@ Return the final synthesized output.
             total_tokens=state.get('total_tokens_used', 0),
             failed_tasks=len(state.get('failed_task_ids', [])),
             fallback_count=state.get('fallback_count', 0),
+            errors=errors,
         )
 
     def _run_squad_mode(
@@ -1239,39 +1385,3 @@ Return the final synthesized output.
         
         # Run standard swarm (disable recursion)
         return self.run_swarm(enhanced_brief, use_squad=None, run_id=run_id)
-
-    def _persist_log(self, state: SwarmState) -> Path:
-        """Write run metadata and steps to disk, handling dataclass serialization."""
-        run_id = state.get("run_id", "unknown")
-        log_path = self._resolve_log_path(state)
-        state["log_path"] = str(log_path)
-
-        # Create serializable state
-        serializable_state = {}
-        for k, v in state.items():
-            if k == "steps":
-                continue
-            
-            # recursive conversion for specific keys
-            if k in ["task_breakdown", "execution_plan"]:
-                serializable_state[k] = v
-            elif k == "task_map":
-                # Convert Dict[str, Task] -> Dict[str, dict]
-                serializable_state[k] = {
-                    tid: task
-                    for tid, task in v.items()
-                }
-            else:
-                serializable_state[k] = v
-
-        log = {
-            "run_id": run_id,
-            "status": state.get("status", "UNKNOWN"),
-            "log_path": str(log_path),
-            "completed_at": datetime.now(timezone.utc).isoformat(),
-            "steps": state.get("steps", []),
-            "state": serializable_state,
-        }
-        
-        write_private_json_atomic(log_path, log)
-        return log_path

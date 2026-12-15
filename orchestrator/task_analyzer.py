@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import json
-import re
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, List, Optional
+from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
+from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import BaseModel, Field
 from tools.engine.state import validate_identifier
 
@@ -21,6 +21,10 @@ class TaskItem(BaseModel):
     required_capabilities: List[str] = Field(description="List of 1-3 required capabilities")
     depends_on: List[str] = Field(default_factory=list, description="List of task IDs this task depends on")
     priority: int = Field(default=1, description="1=critical, 2=important, 3=nice-to-have")
+    specialist: Optional[str] = Field(
+        default=None,
+        description="Best-suited specialist slug from the AVAILABLE SPECIALISTS list",
+    )
 
 
 class TaskPlan(BaseModel):
@@ -40,6 +44,10 @@ class Task:
     assigned_specialist: Optional[str] = None
     result: Optional[str] = None
     candidate_specialists: List[tuple[str, float]] = None  # (slug, score) pairs
+    # Planner's pick; capability matching validates it against the roster.
+    suggested_specialist: Optional[str] = None
+    # completed | failed | blocked; authoritative over any "[ERROR]"-style text in result.
+    status: Optional[str] = None
 
 
 @dataclass
@@ -75,6 +83,7 @@ class TaskAnalyzer:
         session_id: Optional[str] = None,
         available_specialists: Optional[List[str]] = None,
         state: Optional[dict] = None,
+        specialist_roles: Optional[Dict[str, str]] = None,
     ) -> TaskBreakdown:
         """
         Analyze user brief and break it down into tasks.
@@ -88,7 +97,7 @@ class TaskAnalyzer:
             TaskBreakdown with parsed tasks
         """
         # Build the analysis prompt
-        prompt = self._build_analysis_prompt(user_brief, available_specialists)
+        prompt = self._build_analysis_prompt(user_brief, available_specialists, specialist_roles=specialist_roles)
 
         # Query Chief of Staff
         from workflows.constants import SpecialistSlugs
@@ -99,20 +108,31 @@ class TaskAnalyzer:
 
         can_budget = hasattr(self.runner.__class__, "query_agent_with_budget")
 
+        def invoke_structured(text: str, max_tokens: Optional[int]) -> Any:
+            """Structured planning call with the Chief of Staff's own instructions
+            and, under a budget, the reserved completion cap."""
+            llm = agent.llm
+            if max_tokens is not None and hasattr(llm, "model_copy"):
+                llm = llm.model_copy(update={"max_tokens": max_tokens})
+            messages: List[Any] = [HumanMessage(content=text)]
+            system_prompt = getattr(agent, "system_prompt", None)
+            if isinstance(system_prompt, str) and system_prompt:
+                messages.insert(0, SystemMessage(content=system_prompt))
+            return llm.with_structured_output(TaskPlan).invoke(messages)
+
         # 1. Primary path: Attempt structured outputs via with_structured_output(TaskPlan)
         if hasattr(agent, "llm") and hasattr(agent.llm, "with_structured_output"):
             try:
-                structured_llm = agent.llm.with_structured_output(TaskPlan)
                 if can_budget:
                     plan = self.runner.query_agent_with_budget(
                         agent,
                         prompt,
                         state,
                         label="chief-of-staff planning",
-                        invoker=lambda p, _max_tokens: structured_llm.invoke(p),
+                        invoker=invoke_structured,
                     )
                 else:
-                    plan = structured_llm.invoke(prompt)
+                    plan = invoke_structured(prompt, None)
 
                 if isinstance(plan, TaskPlan) and plan.tasks:
                     raw_response = plan.model_dump_json() if hasattr(plan, "model_dump_json") else str(plan)
@@ -151,6 +171,8 @@ class TaskAnalyzer:
         self,
         user_brief: str,
         available_specialists: Optional[List[str]] = None,
+        *,
+        specialist_roles: Optional[Dict[str, str]] = None,
     ) -> str:
         """
         Build the prompt for Chief of Staff to analyze the brief.
@@ -164,7 +186,12 @@ class TaskAnalyzer:
         """
         specialist_list = ""
         if available_specialists:
-            specialist_list = f"\n\nAVAILABLE SPECIALISTS:\n{', '.join(available_specialists)}"
+            roles = specialist_roles or {}
+            lines = "\n".join(
+                f"- {slug}: {roles[slug]}" if roles.get(slug) else f"- {slug}"
+                for slug in available_specialists
+            )
+            specialist_list = f"\n\nAVAILABLE SPECIALISTS (slug: role):\n{lines}"
 
         prompt = f"""You are coordinating a swarm of AI specialists to complete a complex request.
 
@@ -182,6 +209,7 @@ Break this request into specific, atomic tasks. For each task specify:
 3. **required_capabilities**: List of 1-3 required capabilities (e.g., ["copywriting", "SEO"])
 4. **depends_on**: List of task IDs this task depends on (empty list [] if independent)
 5. **priority**: 1=critical, 2=important, 3=nice-to-have
+6. **specialist**: the slug of the best-suited specialist from AVAILABLE SPECIALISTS, judged by role; use "chief-of-staff" only for coordination work
 
 CRITICAL REQUIREMENTS:
 - Keep tasks INDEPENDENT where possible (enables parallel execution)
@@ -198,7 +226,8 @@ Return ONLY a JSON array with no additional text:
     "description": "Research target audience demographics and pain points",
     "required_capabilities": ["market research", "data analysis"],
     "depends_on": [],
-    "priority": 1
+    "priority": 1,
+    "specialist": "market-analyst"
   }},
   {{
     "id": "task_2",
@@ -307,12 +336,21 @@ Now analyze the user brief above and return the JSON task array.
             if not isinstance(priority, int) or priority < 1 or priority > 3:
                 priority = 2
 
+            # Optional planner pick; a malformed value is dropped, not fatal.
+            raw_specialist = task_dict.get('specialist')
+            suggested = (
+                raw_specialist.strip().lower()
+                if isinstance(raw_specialist, str) and raw_specialist.strip()
+                else None
+            )
+
             tasks.append(Task(
                 id=task_id,
                 description=description.strip(),
                 required_capabilities=clean_caps,
                 depends_on=clean_deps,
                 priority=priority,
+                suggested_specialist=suggested,
             ))
 
         # Validate that all dependencies reference existing tasks in this breakdown
@@ -347,26 +385,6 @@ Now analyze the user brief above and return the JSON task array.
             import sys
             print(f"Warning: Failed to parse task JSON: {e}", file=sys.stderr)
             return []
-
-    def _create_fallback_task(self, user_brief: str) -> Task:
-        """
-        Create a fallback task when parsing fails.
-
-        This treats the entire brief as a single task assigned to Chief of Staff.
-
-        Args:
-            user_brief: The original user brief
-
-        Returns:
-            Single Task object
-        """
-        return Task(
-            id='task_1',
-            description=user_brief,
-            required_capabilities=['general coordination', 'strategic planning'],
-            depends_on=[],
-            priority=1,
-        )
 
     def validate_task_breakdown(self, breakdown: TaskBreakdown) -> List[str]:
         """
