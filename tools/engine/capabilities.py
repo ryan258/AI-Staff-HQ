@@ -81,6 +81,8 @@ def _workspace_root() -> Path:
 # business issuing autonomously.
 _DESTRUCTIVE_PATTERNS = (
     r"\brm\s+(-[a-z]*\s+)*(-[a-z]*r[a-z]*f|-[a-z]*f[a-z]*r)",  # rm -rf and variants
+    # rm with separate recursive and force flags in either order (rm -r -f, rm -f --recursive).
+    r"\brm\b(?=[^;&|]*\s(-[a-z]*r|--recursive))(?=[^;&|]*\s(-[a-z]*f|--force))",
     r"\bmkfs\b",
     r"\bdd\b\s+if=",
     r"\bshutdown\b",
@@ -154,6 +156,12 @@ def _parse_allowlisted_command(command: str) -> list[str]:
         token in _UNSAFE_FIND_OPTIONS for token in tokens[1:]
     ):
         raise PermissionError("mutating find expressions are not allowed in allowlist mode")
+
+    # rg --pre runs an arbitrary program on every searched file.
+    if executable == "rg" and any(
+        token == "--pre" or token.startswith(("--pre=", "--pre-glob")) for token in tokens[1:]
+    ):
+        raise PermissionError("rg preprocessors are not allowed in allowlist mode")
 
     for token in tokens[1:]:
         # Resolve every argument, not just visibly path-shaped arguments.  A
@@ -242,19 +250,16 @@ def _screen_command(command: str) -> str | None:
 
 @tool
 def run_command(command: str, working_directory: str = ".") -> str:
-    """Run a shell command and return its combined stdout and stderr.
+    """Run a command in the agent workspace and return stdout and stderr.
 
-    Use this to install dependencies, run tests, compile code, or verify
-    that code you have written actually works.  After writing files, call
-    this tool to close the build-test-fix loop: run the tests, read the
-    errors, fix the code, and run again until everything passes.
-
-    The command runs inside the agent workspace and is screened against a
-    safety denylist. Catastrophic or system-level commands are refused.
+    Default (allowlist) mode runs only read-only commands with no shell
+    syntax: cat, echo, find, grep, head, ls, pwd, rg, tail, wc. Use it to
+    inspect files. Installing, building, and running tests work only when
+    the owner has enabled owner mode; if a command is refused, say so
+    instead of retrying variants. Destructive commands are always refused.
 
     Args:
-        command: The shell command to run (e.g. "npm test", "python -m pytest",
-                 "go build ./...").
+        command: The command to run (e.g. "rg TODO src", "ls -la").
         working_directory: Directory to run the command in.  Defaults to the
                            workspace root and is contained within it.
     """

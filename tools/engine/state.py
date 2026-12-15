@@ -2,7 +2,6 @@
 
 import json
 import uuid
-import shutil
 import fcntl
 from pathlib import Path
 from datetime import datetime
@@ -11,9 +10,8 @@ from contextlib import contextmanager
 
 from langchain_core.messages import (
     BaseMessage, 
-    HumanMessage, 
-    AIMessage, 
     SystemMessage, 
+    ToolMessage,
     messages_to_dict, 
     messages_from_dict
 )
@@ -52,7 +50,8 @@ class ConversationState:
     def __init__(
         self, 
         specialist_slug: str, 
-        session_id: Optional[str] = None
+        session_id: Optional[str] = None,
+        session_root: Optional[Path] = None,
     ):
         self.config = get_config()
         self.specialist_slug = validate_identifier(specialist_slug, "specialist_slug")
@@ -68,12 +67,15 @@ class ConversationState:
         self.messages: List[BaseMessage] = []
         self.created_at = datetime.now().isoformat()
         self.updated_at = self.created_at
+        # Workflow/swarm agents pass their own session_root (run-sessions/);
+        # recording the kind lets chat listings skip run transcripts.
+        self.kind = "run" if session_root is not None else "chat"
         # Pending events are independent of the trimmed provider context.
         # Stable IDs make retries idempotent without collapsing repeated text.
         self._pending_messages: List[tuple[str, dict]] = []
         
         # Ensure session directory exists and is contained within config.session_dir
-        base_dir = self.config.session_dir.resolve()
+        base_dir = Path(session_root or self.config.session_dir).resolve()
         self.session_dir = (base_dir / self.specialist_slug).resolve()
         try:
             self.session_dir.relative_to(base_dir)
@@ -133,6 +135,11 @@ class ConversationState:
                 used += cost
             history = list(reversed(kept_reversed))
 
+        # A trimmed window must not open with tool results whose tool-call
+        # request was cut; providers reject an orphan ToolMessage.
+        while history and isinstance(history[0], ToolMessage):
+            history = history[1:]
+
         self.messages = [system_msg] + history
 
     def save(self) -> None:
@@ -169,6 +176,7 @@ class ConversationState:
             data = {
                 "session_id": self.session_id,
                 "specialist": self.specialist_slug,
+                "kind": (existing_data or {}).get("kind", self.kind),
                 "created_at": (existing_data or {}).get("created_at", self.created_at),
                 "updated_at": now,
                 "messages": merged_messages,
@@ -278,7 +286,7 @@ class ConversationState:
                 raise SessionCorruptError(f"Session {self.session_id} is corrupt: invalid message_ids")
 
         try:
-            restored_messages = messages_from_dict(data["messages"])
+            messages_from_dict(data["messages"])
         except Exception as exc:
             raise SessionCorruptError(
                 f"Session {self.session_id} is corrupt: invalid messages ({exc})"

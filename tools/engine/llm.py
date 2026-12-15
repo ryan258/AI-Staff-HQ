@@ -84,7 +84,6 @@ class ModelRouter:
         api_key = self.config.openrouter_api_key
         base_url = self.config.openrouter_base_url
         default_headers = {
-            "HTTP-Referer": "https://github.com/ai-staff-hq",
             "X-Title": "AI-Staff-HQ Executable Engine"
         }
 
@@ -131,10 +130,3 @@ class ModelRouter:
             max_retries=self.config.max_retries,
             extra_body=extra_body,
         )
-
-    def get_model_info(self, model_id: str) -> Optional[dict]:
-        """Get metadata for a model."""
-        for model in self.routing.get('available_models', []):
-            if model['id'] == model_id:
-                return model
-        return None

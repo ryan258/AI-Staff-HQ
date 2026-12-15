@@ -1,8 +1,6 @@
 """Tests for agent capabilities and filesystem boundaries."""
 
-import os
 import pytest
-from pathlib import Path
 from tools.engine.capabilities import read_file, write_file, list_directory, run_command
 
 
@@ -156,3 +154,32 @@ def test_capability_helpers_reject_symlink_escape(tmp_path, monkeypatch):
 
     assert "outside permitted root" in read_file.invoke({"path": "link.txt"})
     assert "outside permitted root" in write_file.invoke({"path": "link.txt", "content": "overwrite"})
+
+
+@pytest.mark.parametrize(
+    "command",
+    ["rg --pre ./run.sh needle .", "rg --pre=sh needle .", "rg --pre-glob '*' --pre sh needle ."],
+)
+def test_allowlisted_rg_rejects_preprocessor_execution(tmp_path, monkeypatch, command):
+    """rg --pre runs an arbitrary program per file, which would bypass the allowlist."""
+    monkeypatch.setenv("USER_CWD", str(tmp_path))
+    monkeypatch.setenv("MORPHLING_SHELL_ENABLED", "true")
+    monkeypatch.setenv("MORPHLING_SHELL_MODE", "allowlist")
+
+    result = run_command.invoke({"command": command})
+
+    assert "not allowed in allowlist mode" in result
+
+
+@pytest.mark.parametrize("command", ["rm -r -f build", "rm -f -r build", "rm --recursive --force build", "rm -R -f build"])
+def test_denylist_refuses_separated_recursive_force_flags(command):
+    from tools.engine.capabilities import _screen_command
+
+    assert _screen_command(command) is not None
+
+
+@pytest.mark.parametrize("command", ["rm -r build", "rm -f notes.txt", "rg -f patterns.txt"])
+def test_denylist_allows_non_recursive_force_or_other_commands(command):
+    from tools.engine.capabilities import _screen_command
+
+    assert _screen_command(command) is None

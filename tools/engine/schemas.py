@@ -1,7 +1,7 @@
 """Pydantic schemas for specialist YAML validation."""
 
 from typing import List, Optional
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, field_validator
 
 
 class CoreIdentity(BaseModel):
@@ -27,15 +27,6 @@ class ActivationPattern(BaseModel):
     pattern: Optional[str] = None
     examples: Optional[List[str]] = None
     sub_types: Optional[List['ActivationPattern']] = None
-
-    @field_validator('pattern')
-    @classmethod
-    def validate_pattern(cls, v: Optional[str], info) -> Optional[str]:
-        """Pattern is required unless sub_types are present."""
-        # Note: We can't easily check for presence of sub_types here in field validator
-        # strictly, but this relaxes the hard requirement.
-        return v
-
 
 class IntegrationPoints(BaseModel):
     """Collaboration patterns."""
@@ -93,17 +84,21 @@ class SpecialistSchema(BaseModel):
     # Specific, checkable rules for this role. The persona A/B (Dec 2026) found
     # these, not identity or generic expertise lists, are what changes output.
     decision_rules: Optional[List[str]] = None
+    # Persona contract (blog: Specialist Persona Contract Template): work this
+    # role refuses, and when it stops for a person.
+    does_not_own: Optional[List[str]] = None
+    escalate_when: Optional[List[str]] = None
 
     model_config = {
         'extra': 'allow'  # Allow additional top-level fields
     }
 
-    @field_validator('decision_rules')
+    @field_validator('decision_rules', 'does_not_own', 'escalate_when')
     @classmethod
-    def validate_decision_rules(cls, v: Optional[List[str]]) -> Optional[List[str]]:
-        """Each rule must be a non-blank sentence."""
+    def validate_rule_lists(cls, v: Optional[List[str]], info) -> Optional[List[str]]:
+        """Each entry must be a non-blank sentence."""
         if v is not None and any(not rule.strip() for rule in v):
-            raise ValueError("decision_rules entries must be non-blank strings")
+            raise ValueError(f"{info.field_name} entries must be non-blank strings")
         return v
 
     @field_validator('version')

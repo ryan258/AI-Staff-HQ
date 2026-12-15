@@ -1,7 +1,6 @@
 """Tests for configuration management."""
 
 import pytest
-from pathlib import Path
 from pydantic import ValidationError
 from tools.engine.config import Config, get_config, reset_config
 
@@ -88,3 +87,14 @@ def test_execution_bounds_from_environment(mock_env, monkeypatch):
 def test_invalid_execution_bounds_are_rejected(mock_env, field, value):
     with pytest.raises(ValidationError, match=field):
         Config(**{field: value})
+
+
+def test_session_dirs_expand_home(mock_env, monkeypatch):
+    """`~` in SESSION_DIR / RUN_SESSION_DIR (as documented in .env.example) expands."""
+    from tools.engine import config as config_module
+    monkeypatch.setenv("SESSION_DIR", "~/chats")
+    monkeypatch.setenv("RUN_SESSION_DIR", "~/runs")
+    config_module._config = None
+    cfg = config_module.get_config()
+    assert cfg.session_dir == mock_env / "chats"
+    assert cfg.run_session_dir == mock_env / "runs"

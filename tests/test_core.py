@@ -1,9 +1,7 @@
 """Tests for core agent logic."""
 
-import os
 import stat
 import pytest
-from pathlib import Path
 from typing import Any, Optional, Sequence
 from unittest.mock import MagicMock
 
@@ -362,3 +360,38 @@ def test_resumed_queries_refresh_prompt_without_rewriting_history(
         message.content for message in history
     ]
     assert agent.state.messages[-1].content == "Current answer"
+
+
+def test_failed_query_leaves_no_orphan_user_message(mock_env, mock_yaml, mock_llm, mock_router):
+    """A provider failure must not leave the user's message behind in context or transcript."""
+    agent = SpecialistAgent(mock_yaml)
+    mock_llm.invoke.side_effect = RuntimeError("provider down")
+    with pytest.raises(AgentExecutionError):
+        agent.query("first try")
+
+    mock_llm.invoke.side_effect = None
+    mock_llm.invoke.return_value = AIMessage(content="fine")
+    agent.query("second try")
+
+    contents = [m.content for m in agent.state.messages[1:]]
+    assert contents == ["second try", "fine"]
+    restored = ConversationState(agent.state.specialist_slug, session_id=agent.state.session_id)
+    assert restored.load()
+    assert [m.content for m in restored.messages[1:]] == ["second try", "fine"]
+
+
+def test_load_specialist_accepts_allow_external_path_for_slugs(mock_env, mock_yaml, mock_llm):
+    """allow_external_path is a loader option and must never reach SpecialistAgent."""
+    staff_dir = mock_yaml.parent.parent
+    agent = load_specialist("tech-lead", staff_dir, allow_external_path=True)
+    assert agent.schema.specialist == "Tech Specialist"
+
+
+def test_load_specialist_allows_explicit_external_path(mock_env, mock_yaml, mock_llm):
+    """An explicit opt-in loads a definition outside staff/."""
+    outside = mock_env / "outside"
+    outside.mkdir()
+    external = outside / "external.yaml"
+    external.write_text(mock_yaml.read_text())
+    agent = load_specialist(str(external), mock_yaml.parent.parent, allow_external_path=True)
+    assert agent.schema.specialist == "Tech Specialist"

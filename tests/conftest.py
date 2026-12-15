@@ -1,7 +1,5 @@
 """Pytest configuration and fixtures."""
 
-import os
-import shutil
 import pytest
 import sys
 from pathlib import Path
@@ -10,7 +8,6 @@ from unittest.mock import MagicMock
 # Add project root to path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from tools.engine.config import Config, get_config
 
 
 @pytest.fixture
@@ -19,12 +16,14 @@ def mock_env(monkeypatch, tmp_path):
     # Set up temp directories
     home_dir = tmp_path / "home"
     home_dir.mkdir()
-    session_dir = home_dir / ".ai-staff-hq" / "sessions"
     
     # Patch HOME so Path.home() returns our temp dir
     # Note: Path.home() uses os.environ['HOME'] on Unix
     monkeypatch.setenv("HOME", str(home_dir))
-    
+    # Storage paths must follow the temp HOME, never a value from the shell.
+    for name in ("SESSION_DIR", "RUN_SESSION_DIR", "RUNS_DIR", "LOG_DIR"):
+        monkeypatch.delenv(name, raising=False)
+
     # Set default keys to avoid validation errors in general tests
     monkeypatch.setenv("OPENROUTER_API_KEY", "sk-mock-key")
     monkeypatch.setenv("DEFAULT_MODEL", "mock/model")

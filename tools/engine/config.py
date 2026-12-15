@@ -1,6 +1,5 @@
 """Configuration management for AI Staff HQ."""
 
-import os
 from pathlib import Path
 from typing import Optional
 from pydantic import Field, field_validator
@@ -40,12 +39,31 @@ class Config(BaseSettings):
     # We use a factory or validator to allow dynamic Home resolution
     session_dir: Path = None  # type: ignore
     save_sessions: bool = True
+    # Workflow/swarm agent transcripts, kept apart so `--resume last` finds chats.
+    run_session_dir: Path = Field(default=None, validate_default=True)  # type: ignore
+
+    # Planning-swarm/graph run logs and saved run folders.
+    runs_dir: Path = Field(default=None, validate_default=True)  # type: ignore
+
+    @field_validator("runs_dir", mode="before")
+    @classmethod
+    def set_runs_dir(cls, v: Optional[Path]) -> Path:
+        if v is not None:
+            return Path(v).expanduser()
+        return Path.home() / ".ai-staff-hq" / "runs"
+
+    @field_validator("run_session_dir", mode="before")
+    @classmethod
+    def set_run_session_dir(cls, v: Optional[Path]) -> Path:
+        if v is not None:
+            return Path(v).expanduser()
+        return Path.home() / ".ai-staff-hq" / "run-sessions"
 
     @field_validator("session_dir", mode="before")
     @classmethod
     def set_session_dir(cls, v: Optional[Path]) -> Path:
         if v is not None:
-            return Path(v)
+            return Path(v).expanduser()
         return Path.home() / ".ai-staff-hq" / "sessions"
 
     # CLI Preferences
@@ -53,7 +71,17 @@ class Config(BaseSettings):
     debug: bool = False
 
     # Logging
-    log_dir: Path = Path.home() / ".ai-staff-hq" / "logs"
+    # Resolved per instance (like the other dirs) so it follows HOME, not the
+    # home directory at import time.
+    log_dir: Path = Field(default=None, validate_default=True)  # type: ignore
+
+    @field_validator("log_dir", mode="before")
+    @classmethod
+    def set_log_dir(cls, v: Optional[Path]) -> Path:
+        if v is not None:
+            return Path(v).expanduser()
+        return Path.home() / ".ai-staff-hq" / "logs"
+
     # Interaction logs can contain health, project, and credential-like data.
     # Callers must opt in explicitly before anything is persisted.
     enable_logging: bool = False

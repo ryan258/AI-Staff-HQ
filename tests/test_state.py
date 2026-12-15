@@ -322,3 +322,49 @@ def test_invalid_event_id_metadata_preserves_corrupt_evidence(mock_env, identiti
     with pytest.raises(SessionCorruptError, match="message_ids"):
         state.load()
     assert state.session_file.read_text() == original
+
+
+def test_session_root_override_keeps_run_sessions_apart(mock_env, tmp_path):
+    """Orchestration sessions can live outside the chat session directory."""
+    run_root = tmp_path / "run-sessions"
+    state = ConversationState("copywriter", session_root=run_root)
+    state.add_message(HumanMessage(content="task"))
+    state.save()
+
+    assert state.session_file.parent == (run_root / "copywriter").resolve()
+    assert ConversationState.list_sessions("copywriter") == []
+
+
+def test_config_has_separate_run_session_dir(mock_env):
+    """Run sessions default to a sibling of chat sessions, not inside them."""
+    from tools.engine.config import get_config
+    config = get_config()
+    assert config.run_session_dir == mock_env / ".ai-staff-hq" / "run-sessions"
+    assert config.run_session_dir != config.session_dir
+
+
+def test_session_records_chat_or_run_kind(mock_env, tmp_path):
+    chat = ConversationState("copywriter")
+    chat.add_message(HumanMessage(content="hi"))
+    chat.save()
+    run = ConversationState("copywriter", session_root=tmp_path / "run-sessions")
+    run.add_message(HumanMessage(content="task"))
+    run.save()
+
+    assert json.loads(chat.session_file.read_text())["kind"] == "chat"
+    assert json.loads(run.session_file.read_text())["kind"] == "run"
+
+
+def test_trimmed_window_never_opens_with_orphan_tool_result(mock_env):
+    from langchain_core.messages import SystemMessage, ToolMessage
+
+    state = ConversationState("morphling")
+    state.config.max_history_turns = 1  # keeps the last two messages
+    state.add_message(SystemMessage(content="system"))
+    state.add_message(HumanMessage(content="read x"))
+    state.add_message(AIMessage(content="", tool_calls=[{"name": "read_file", "args": {"path": "x"}, "id": "c1"}]))
+    state.add_message(ToolMessage(content="data", tool_call_id="c1"))
+    state.add_message(AIMessage(content="done"))
+
+    assert not isinstance(state.messages[1], ToolMessage)
+    assert state.messages[-1].content == "done"

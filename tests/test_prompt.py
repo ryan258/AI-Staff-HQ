@@ -173,3 +173,33 @@ def test_decision_rules_rejects_blank_or_non_list(specialist_data, bad):
     specialist_data["decision_rules"] = bad
     with pytest.raises(ValueError):
         SpecialistSchema(**specialist_data)
+
+
+def test_boundaries_render_between_rules_and_contract(specialist_data):
+    """The blog's persona contract: what the role does not own, and when to stop for a person."""
+    specialist_data["decision_rules"] = ["Name the data-loss risk."]
+    specialist_data["does_not_own"] = ["Setting prices"]
+    specialist_data["escalate_when"] = ["The request needs a medical judgement"]
+    prompt = PromptBuilder(SpecialistSchema(**specialist_data)).build_system_prompt()
+
+    assert "## Boundaries" in prompt
+    assert "- Setting prices" in prompt
+    assert "- The request needs a medical judgement" in prompt
+    assert prompt.index("## Decision Rules") < prompt.index("## Boundaries") < prompt.index("## Working Contract")
+
+
+def test_no_boundaries_section_without_boundaries(specialist_data):
+    prompt = PromptBuilder(SpecialistSchema(**specialist_data)).build_system_prompt()
+    assert "## Boundaries" not in prompt
+
+
+def test_working_contract_flags_role_change_text(specialist_data):
+    prompt = PromptBuilder(SpecialistSchema(**specialist_data)).build_system_prompt()
+    assert "change your role" in prompt and "point it out" in prompt
+
+
+@pytest.mark.parametrize("field", ["does_not_own", "escalate_when"])
+def test_boundary_lists_reject_blank_entries(specialist_data, field):
+    specialist_data[field] = ["  "]
+    with pytest.raises(ValueError):
+        SpecialistSchema(**specialist_data)
