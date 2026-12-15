@@ -45,10 +45,18 @@ uv run workflows/planning_swarm_eval.py --json
 
 ## How To Use Results
 
+Specialist choice works in two steps. The planner names a `specialist` for each
+task from the roster (slug plus role title); a valid pick wins. Otherwise
+`orchestrator/capability_index.py` scores the task's capabilities by word
+overlap, weighted by how rare each word is on the roster and by where it
+appears (role title 3, capability name 2, expertise 1.5, descriptions and
+tasks 1). Abbreviations such as `qa` and `ux` are expanded first. Fixtures
+without a `specialist` field test the word scoring alone.
+
 If a case fails on specialist choice:
 - check whether the active roster is missing the right role
-- check whether the capability wording in the YAML is too vague
-- check whether the matching heuristic is over-rewarding fuzzy matches
+- check whether the role title or capability wording in the YAML is too vague
+- check whether a common word (for example "architecture") is carrying the match
 
 If a case fails on wave count or parallel waves:
 - inspect task dependencies

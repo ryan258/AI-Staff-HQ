@@ -4,7 +4,7 @@
 > 1. Copy it to `staff/<department>/<specialist-name>.yaml`.
 > 2. Change the extension to `.yaml`.
 > 3. Replace this Markdown with YAML that matches the structure below.
-> 4. Use the completed examples in `examples/specialists/` for depth and tone.
+> 4. Use the active helpers in `staff/` (they carry `decision_rules`) for depth and tone.
 
 ```yaml
 version: 1.2
@@ -42,6 +42,13 @@ performance_standards:
 # rendered into every prompt. Skip generic advice the model already follows.
 decision_rules:
   - "[Concrete rule, e.g. Recommend one option; compare at most two alternatives]"
+
+# Persona contract: work this role refuses (name who owns it instead) and when it
+# stops for a person. Required, with decision_rules, for the active roster.
+does_not_own:
+  - "[Out-of-scope work, e.g. Final copy (Copywriter)]"
+escalate_when:
+  - "[Stop trigger, e.g. The copy would make medical or financial claims]"
 
 activation_patterns:
   - type: [Pattern Type]

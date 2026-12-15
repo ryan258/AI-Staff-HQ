@@ -46,7 +46,7 @@ uv run workflows/graphs/strategy_tech_handoff.py "Build an AI fitness coach app"
 - `--model` and `--temperature` propagate to all specialists.
 - Model calls inherit OpenRouter fallback chains (`fallback_models` in `config/model_routing.yaml`), bounded timeouts, and retries via `ModelRouter.create_llm`.
 - Tool-using agents execute via modern `langchain.agents.create_agent` (LangGraph v1) with execution bounds (`AGENT_MODEL_CALL_LIMIT`, `AGENT_TOOL_CALL_LIMIT`, `AGENT_RECURSION_LIMIT`).
-- Logs: `logs/graphs/<workflow>__<brief>__<run_id>.json`.
+- Logs: `~/.ai-staff-hq/runs/<workflow>__<brief>__<run_id>.json` (`RUNS_DIR`); callers may pass their own `log_dir`.
 
 ## Run the optional Streamlit UI
 ```bash

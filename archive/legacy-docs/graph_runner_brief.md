@@ -15,7 +15,7 @@ Running multiple AI agents in sequence (e.g., Writer -> Editor -> SEO) often res
 ## Key Features
 
 - **Type-Safe State:** Uses `TypedDict` (`GraphState`) to ensure data consistency between agents. No more guessing what keys exist in the `context` dictionary.
-- **Observability First:** Every step, prompt, and output is automatically logged to `logs/graphs/` with detailed timestamps and run metadata.
+- **Observability First:** Every step, prompt, and output is automatically logged to `~/.ai-staff-hq/runs/` with detailed timestamps and run metadata.
 - **Human-in-the-Loop:** Built-in `make_approval_node` allows you to pause execution for human review (CLI or API) before proceeding to critical steps.
 - **Dynamic Caching:** Memoizes agent initialization (`get_agent`) to reduce overhead during complex multi-step runs.
 - **Framework Agnostic:** While optimized for `ai-staff-hq` specialists, it can orchestrate any callable that accepts and returns state.

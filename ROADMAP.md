@@ -1,6 +1,6 @@
 # AI-Staff-HQ Roadmap
 
-Updated: December 11, 2026
+Updated: December 15, 2026
 Planning Horizon: April 1, 2026 through March 31, 2027
 
 ## Direction
@@ -48,21 +48,19 @@ By the end of this roadmap, the default experience should be:
 As of December 2026:
 
 - The three roster tiers are defined in `config/specialist_roster.yaml`: 12 active, 51 experimental, and 5 archived specialists (68 total).
-- Single-specialist start and resume (`tools/activate.py <specialist>` and `--resume last`) persist full local transcripts when enabled while sending a bounded recent-history window to the configured model provider.
-- The flagship Planning Swarm (`workflows/planning_swarm.py`) is live and propagates terminal run status to its CLI exit code (`0` only for `COMPLETED`, `1` otherwise).
-- Real-brief capture and deterministic eval scaffolding exist (`workflows/planning_swarm_eval.py`, `workflows/planning_swarm_capture.py`).
+- Single-specialist start and resume (`tools/activate.py <specialist>` / `hq <specialist>`, `--sessions`, `--resume last`, and `-q -` for piped stdin) persist full local transcripts when enabled while sending a bounded recent-history window to the configured model provider. Resuming prints the last exchange, interactive chats are separated from workflow/swarm `run-sessions/`, and failed turns no longer leave orphan user messages in history.
+- The flagship Planning Swarm (`workflows/planning_swarm.py` / `hqplan`) is live, propagates terminal run status to its CLI exit code (`0` only for `COMPLETED`, `1` otherwise), accepts briefs via argument, `-f`, or stdin, saves per-run artifact folders (`brief.md`, `final.md`, `tasks/`) under `~/.ai-staff-hq/runs/`, and supports resuming stopped runs (`--resume [RUN]`).
+- Planner and budget hardening: structured planning uses the Chief of Staff system prompt and reserves `max_tokens`, IDF-weighted capability matching and planner specialist naming enforce a `MIN_FALLBACK_SCORE` floor, per-run budget ledgers record provider-reported usage as truth (`overrun_calls`/`overrun_tokens`), and task completion uses explicit `Task.status` rather than text prefixes.
+- Real-brief capture, deterministic evals, and upkeep: `workflows/planning_swarm_eval.py` (`hqeval`), `workflows/planning_swarm_capture.py`, and `tools/prune.py` (`hqprune`, preview-first cleanup of old runs/logs).
 - Model routing resilience is active: bounded execution (configurable timeout/retries), OpenRouter fallback chains (`fallback_models`), and reasoning model empty-reply rejection.
-- Tool-agent execution bounds: LangGraph v1 middleware bounds model calls (`AGENT_MODEL_CALL_LIMIT`) and tool calls (`AGENT_TOOL_CALL_LIMIT`), and enforces recursion limits (`AGENT_RECURSION_LIMIT`) to prevent runaway tool loops.
-- Task-first compact prompts: default system prompts retain core task identity, expertise, and working contracts, with catalog reference material (`PROMPT_INCLUDE_REFERENCE`) opt-in.
-- Specialist decision rules: the 12 active specialists carry an optional `decision_rules` list rendered into every prompt; generic expertise sections remain for routing and reference.
-- Targeted specialist validation: `tools/validate_specialist.py` supports validating specific files or the full roster.
-- Dependency pruning: removed unused `chromadb`; aligned agent executor and middleware with modern LangChain v1 / LangGraph v1 APIs.
+- Tool-agent execution bounds & sandbox hardening: LangGraph v1 middleware bounds model calls (`AGENT_MODEL_CALL_LIMIT`), tool calls (`AGENT_TOOL_CALL_LIMIT`), and recursion (`AGENT_RECURSION_LIMIT`); allowlist mode blocks `rg --pre`/`--pre-glob`, and the denylist covers split `rm -r -f` flags.
+- Task-first compact prompts & persona contracts: default system prompts retain core task identity, expertise, and working contracts (`PROMPT_INCLUDE_REFERENCE` opt-in). All 12 active specialists carry `decision_rules`, `does_not_own`, and `escalate_when`, enforced by `tools/validate_specialist.py` alongside roster and collaborator checks.
+- Code hygiene & theme: `ruff check` passes cleanly, `.streamlit/config.toml` sets the Candlelite `[theme]` before CSS loads, and 11 superseded docs are archived under `archive/legacy-docs/`.
 - Brand, identity, and launch kit (`docs/brand/`): Candlelite visual and verbal identity guides, return-tab mark and 32-glyph library, market/SWOT decision brief, local HTML specimens and PDF one-sheet builders, and captured live CLI demos (Copywriter start/pause/resume and a multi-pass Planning Swarm rerun, review, and trim walkthrough).
-- Semantic log naming exists for new runs, and the old backlog has been migrated.
 - Dynamic CoS orchestration and the optional Streamlit dashboard (`ui/app.py`) exist as secondary surfaces; the CLI remains primary because the dashboard still renders a generic completion banner on any returned result dictionary.
-- Phase 1 remaining gaps: stricter structured planner output schemas, lower planner variance across similar briefs, and broader real-brief eval coverage.
-- Phase 2 gaps: weak cross-session project memory and context loading, plus limited searchability across prior runs.
-- Phase 3 remaining gaps: brand/launch deliverable packaging and multi-pass review patterns are demonstrated in `docs/brand/`, while general runtime deliverable schemas and automated per-run artifact bundles remain open.
+- Phase 1 remaining gaps: lower planner variance across similar briefs, streaming output, and broader real-brief eval coverage (10+ recurring prompt types).
+- Phase 2 gaps: cross-session project manifests, local retrieval over prior outputs, and searchable history across runs.
+- Phase 3 remaining gaps: per-run artifact folders (`brief.md`, `final.md`, `tasks/`) and `--resume` are shipped; typed deliverable schemas for core package types remain open.
 - Phase 4 gaps: no durable review and continuity layer for work across days and weeks.
 
 ## Phase 1: Harden The Flagship

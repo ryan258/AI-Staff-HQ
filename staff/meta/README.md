@@ -108,7 +108,7 @@ uv run tools/activate.py staff/meta/morphling.yaml
 uv run tools/activate.py --list
 ```
 
-Note: `--department` does not currently include `meta`, so use full list mode to find Morphling.
+Morphling is in the experimental tier: `uv run tools/activate.py --list --department meta --tier experimental`.
 
 ## Interactive Session Commands
 

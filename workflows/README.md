@@ -54,7 +54,6 @@ _Executable Python scripts for automating complex tasks and workflows._
 _Examples of specialized processes for specific project categories using multi-department coordination._
 
 - **[Brand Development Workflow](project-types/brand-development-workflow.md)** ✅ _Complete_ - A complete brand creation process using the core Strategy and Creative specialists.
-- **[Content Creation Pipeline](automation/content-creation-pipeline.md)** ✅ _Complete_ - A systematic, end-to-end workflow for producing high-quality content.
 
 ### ⚡ **Simple Workflows**
 

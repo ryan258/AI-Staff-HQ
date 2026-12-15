@@ -15,7 +15,7 @@ From the `ai-staff-hq/` project root, install the declared dependencies and run 
 ```bash
 uv sync
 uv run python workflows/automations/daily_news_summarizer.py <feed-url>
-uv run python workflows/automations/social_media_trend_tracker.py <api-url> <api-key>
+uv run python workflows/automations/social_media_trend_tracker.py <api-url>   # key from TREND_API_KEY
 ```
 
 The conceptual example under `concepts/` is intentionally provider-agnostic and does not require the Gemini CLI; inspect it as a prototype rather than treating it as a verified external automation.

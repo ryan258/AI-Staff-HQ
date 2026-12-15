@@ -7,8 +7,8 @@
 You have **68 helpers** in total, split into three tiers:
 
 - ⭐ **Active roster (12):** The default team. These run automatically and power the flagship planning swarm. The list lives in `config/specialist_roster.yaml`.
-- 🧪 **Experimental (56):** Kept for niche or special jobs. They still work, but you turn them on yourself with `--tier experimental` or the `--experimental` flag.
-- 🗄️ **Archived:** A handful of the weakest or most redundant roles, kept inside the experimental set for reference only.
+- 🧪 **Experimental (51):** Kept for niche or special jobs. They still work, but you turn them on yourself with `--tier experimental` or the `--experimental` flag.
+- 🗄️ **Archived (5):** The weakest or most redundant roles, kept for reference. List them with `--tier archived`.
 
 See the whole team on the command line:
 
@@ -57,8 +57,8 @@ A ⭐ means the helper is on the active roster. Everything else is experimental 
 - 🧪 [Learning Scientist](strategy/learning-scientist.yaml) — How people learn best.
 - 🧪 [Ethicist](strategy/ethicist.yaml) — Right-and-wrong questions.
 - 🧪 [Alchemist](strategy/alchemist.yaml) — Mixes unrelated ideas together.
-- 🧪 [Cartographer Invisible](strategy/cartographer-invisible.yaml) — Maps what others miss.
-- 🧪 [Etymologist Decay](strategy/etymologist-decay.yaml) — How words and meanings shift.
+- 🗄️ [Cartographer Invisible](strategy/cartographer-invisible.yaml) — Maps what others miss.
+- 🗄️ [Etymologist Decay](strategy/etymologist-decay.yaml) — How words and meanings shift.
 
 ### 🟥 Producers (15) — Creative & Production
 **Path:** `staff/producers/`
@@ -106,8 +106,8 @@ A ⭐ means the helper is on the active roster. Everything else is experimental 
 - 🧪 [Cybersecurity Specialist](tech/cybersecurity-specialist.yaml) — Security and risk.
 - 🧪 [Supply Chain Coordinator](tech/supply-chain-coordinator.yaml) — Logistics and supply.
 - 🧪 [Handyman](tech/handyman.yaml) — Fixes broken things.
-- 🧪 [Infinite Looper](tech/infinite-looper.yaml) — Repeats a task until it's right.
-- 🧪 [Irony Detector](tech/irony-detector.yaml) — Spots sarcasm and irony.
+- 🗄️ [Infinite Looper](tech/infinite-looper.yaml) — Repeats a task until it's right.
+- 🗄️ [Irony Detector](tech/irony-detector.yaml) — Spots sarcasm and irony.
 
 ### 🟩 Health & Lifestyle (9) — Wellness & Mindset
 **Path:** `staff/health-lifestyle/`
@@ -120,7 +120,7 @@ A ⭐ means the helper is on the active roster. Everything else is experimental 
 - 🧪 [Active Imagination Guide](health-lifestyle/active-imagination-guide.yaml) — Inner reflection work.
 - 🧪 [Humanist](health-lifestyle/humanist.yaml) — Growth and meaning.
 - 🧪 [Shadow Worker](health-lifestyle/shadow-worker.yaml) — Facing hard inner stuff.
-- 🧪 [Xenobiologist](health-lifestyle/xenobiologist.yaml) — Thinks from a truly alien view.
+- 🗄️ [Xenobiologist](health-lifestyle/xenobiologist.yaml) — Thinks from a truly alien view.
 
 ### ⬜ Knowledge (8) — Legal, Money & Records
 **Path:** `staff/knowledge/`
@@ -145,7 +145,7 @@ A ⭐ means the helper is on the active roster. Everything else is experimental 
 
 The team is meant to grow. To add a new helper:
 
-1. **Copy the template:** `templates/persona/new-staff-member-template.md` into the right department folder under `staff/`, and rename it `your-helper.yaml`.
+1. **Start from YAML:** copy an existing helper (for example `staff/producers/copywriter.yaml`) or only the YAML block inside `templates/persona/new-staff-member-template.md` into `staff/<department>/your-helper.yaml`. Renaming the whole template `.md` file does not produce valid YAML.
 2. **Fill it in:** role, personality, expertise, capabilities, and activation patterns. (Match the structure in the template.)
 3. **Learn from examples:** Read a few existing helpers to see the depth and tone expected.
 4. **Validate it:**

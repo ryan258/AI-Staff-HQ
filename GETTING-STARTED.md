@@ -25,48 +25,62 @@ configured provider.
 
 ## Start and resume a conversation
 
+With the dotfiles aliases loaded (open a new terminal, or `source ~/.zshrc`),
+these work from any folder. Without them, run from this folder with
+`uv run tools/activate.py` in place of `hq`.
+
 ```bash
-uv run tools/activate.py copywriter
+hq copywriter
 ```
 
-Describe what you want, include necessary context, and say what would make the
-answer useful. You do not need to type a specialist's name inside each message.
+Say what you want, include the context it needs, and say what a useful answer
+looks like, for example: "Tighten the intro of my Building Specialist Personas
+lesson. Two sentences, plain words, steps unchanged." You do not need to type a
+specialist's name inside each message.
 
 Use `/exit` to leave the chat. To return to the same specialist's latest saved
 conversation:
 
 ```bash
-uv run tools/activate.py copywriter --resume last
+hq copywriter --resume last
 ```
 
 Use `/clear` inside a chat to start fresh. Saved conversations live under
-`~/.ai-staff-hq/sessions/` when persistence is enabled; include that directory in
-your normal local backup. The [README](README.md#saved-work) explains the saved
-transcript and model-context distinction.
+`~/.ai-staff-hq/sessions/` when persistence is enabled (workflow runs use
+`~/.ai-staff-hq/run-sessions/`); the dotfiles `backup_data.sh` keeps a local
+copy. The [README](README.md#saved-work) explains the saved transcript and
+model-context distinction.
 
-For a single answer:
+For a single answer, add `-q`. To include something you copied, use `-q -` and
+pipe it in, instruction first. Piped text stays out of the process list, where
+other programs could read a command's arguments:
 
 ```bash
-uv run tools/activate.py software-architect -q "Help me simplify this local writing tool. Give me three options and a recommendation."
+hq chief-of-staff -q "Low-energy day. Pick one: finish the consultation intake page, record the next Learn lesson, or clear email. Give lettered choices."
+(echo "Make this shorter and plainer, same meaning:"; pbpaste) | hq copywriter -q -
 ```
 
-List the active specialists with `uv run tools/activate.py --list`, or consult
-[the directory](docs/QUICK-REFERENCE.md). Use
-`uv run tools/activate.py --help` for all CLI options.
+`hq --list` shows the active specialists, and the
+[README table](README.md#choose-a-specialist) gives an example for each.
+`hq --help` lists every option.
 
 ## Use the Planning Swarm when useful
 
-For work that benefits from several specialist contributions:
+For work with parts that need different specialists (`hqplan`, or
+`uv run workflows/planning_swarm.py` from this folder):
 
 ```bash
-uv run workflows/planning_swarm.py "Plan a local tool that helps me resume unfinished writing."
+hqplan "Plan the next Learn lesson from outline to finished draft, in pieces I can do on low-energy days." --budget 40000
 ```
 
-The workflow selects from the active roster. Review its final output against your
-intended outcome; completion status is not a guarantee of correctness. See
-[the orchestration guide](docs/phase4.md) for other workflows and
-[the eval guide](docs/planning_swarm_evals.md) for focused checks when changing
-planning behavior. Running evals is not required before everyday use.
+The workflow selects from the active roster. If the budget runs out, `final.md`
+lists the finished task files and the terminal names the most complete one;
+`hqplan --resume` finishes the run, reusing the tasks that already finished.
+Review the final output against your intended outcome; completion status is not
+a guarantee of correctness. See [the orchestration guide](docs/phase4.md) for
+other workflows and [the eval guide](docs/planning_swarm_evals.md) for focused
+checks when changing planning behavior (`hqeval` runs them). Running evals is not
+required before everyday use.
 
 ## Optional dashboard
 
@@ -102,6 +116,9 @@ provide any other specialist definitions the external tool needs.
    Spend most of your effort on `decision_rules`: a few specific, checkable rules
    for the role (for example, "Recommend one option; compare at most two
    alternatives"). They change output more than the identity or expertise lists.
+   Add `does_not_own` (work the role refuses, naming who owns it) and
+   `escalate_when` (when it stops for a person). Active specialists need all
+   three; the validator checks.
 3. Validate the new file. For the example path above:
 
    ```bash

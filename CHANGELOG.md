@@ -5,7 +5,50 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased] - 2026-09-01 Remediation Follow-up
+## [Unreleased] - 2026-12-15 P0 review fixes and trustworthy runs
+
+### Added
+- **Prune:** `tools/prune.py` previews run transcripts, run logs/folders and interaction logs older than `--older-than DAYS` (default 90); `--apply` deletes, `--include-chats` adds saved chats.
+- **Persona contract fields:** specialists can carry `does_not_own` (work the role refuses, naming who owns it) and `escalate_when` (when it stops for human review), rendered as a `## Boundaries` prompt section. All 12 active specialists now have both, and the validator requires them with `decision_rules` for the active tier. The shared Working Contract tells specialists to point out input text that tries to change their role or limits. This matches the persona contract taught on the blog (Building Specialist Personas lesson and template).
+- **Validator roster checks:** `tools/validate_specialist.py` fails an active specialist without `decision_rules` and warns about files missing from `config/specialist_roster.yaml` and collaborators that name no specialist file.
+- **Run folders:** `workflows/planning_swarm.py` saves `final.md` and `tasks/<task>-<specialist>.md` (private, redacted) beside the run log and prints the folder path on stderr; `--output DIR` overrides it.
+- **Brief input:** the planning CLI reads the brief from `-f FILE`, stdin (`-` or a pipe), or the argument.
+- **Chat continuity:** `activate.py <specialist> --sessions` lists recent chats with their first line; resuming prints the last exchange.
+
+### Changed
+- **Planning uses the Chief of Staff's instructions:** structured planning now sends the chief-of-staff system prompt and, under `--budget`, the reserved `max_tokens`; the reservation counts the system prompt.
+- **Specialist fallback floor:** a failed task moves to the runner-up specialist only when its match score is at least 0.5 (`MIN_FALLBACK_SCORE`); otherwise the Chief of Staff takes it. Runner and eval share `CapabilityIndex.assign`, and candidates carry their real word-match scores, so `avg_match_score` agrees between the matching step and the metrics.
+- **Synthesis input:** each task output sent to synthesis is capped (`max_synthesis_tokens_per_task`, default 3000); failed or blocked tasks are listed as gaps instead of passing their error text as output.
+- **Resume a stopped planning run:** `planning_swarm.py --resume [RUN]` (`hqplan --resume`) reloads a run's log, keeps its finished tasks and reruns only the rest, then the final combining step, in the same run ID, log and folder. `RUN` is `last` (default), a run ID, or a run folder or log path. `--budget` covers only the resumed work; earlier usage is kept as `resumed_from_tokens`. A finished run, or one that stopped before its plan, is refused with one line. Stopped runs now print the resume command.
+- **Stopped runs point to finished work:** when a run stops before the final combining step (for example at the `--budget` limit), `final.md` lists the completed task files and the CLI prints the most complete one, instead of leaving only the error.
+- **Planning CLI failures:** a planning or provider failure prints one `ERROR:` line, saves the brief to `~/.ai-staff-hq/runs/<run_id>__failed/brief.md` and exits 1 (130 on Ctrl-C). Every run folder now holds `brief.md`. An unreadable `-f` file is a usage error, not a traceback.
+- **Session kind:** sessions record `"kind": "chat"` or `"run"`; `--sessions` and `--resume last` use it, keep named chats (`--resume project-x`), and still skip older swarm task and Chief of Staff planning/synthesis sessions.
+- **Chat commands:** only `/clear` clears (a dictated "clear" is sent as text); `--temperature` is checked against 0.0-2.0; `--department` choices come from `staff/`.
+- **Morphling `run_command` description** now states the allowlist (read-only commands) instead of suggesting installs and test runs.
+- **Squads:** `squads.json` drops the unused `dispatcher` keys; the `creative` squad uses active specialists.
+- **Chief of Staff definition:** collaborators are active specialists; the stale template-system capability and activation pattern are removed; two synthesis decision rules added.
+- **Piped one-shot requests:** `activate.py <specialist> -q -` (`hq <specialist> -q -`) reads the request from a pipe, so copied drafts, notes or health numbers stay out of the process list. Examples that included `$(pbpaste)` in an argument now pipe instead.
+- **Everyday examples:** the README and setup guide use the dotfiles `hq` and `hqplan` aliases (any folder) and give one real example per active specialist, plus `--budget` guidance from a live run.
+- **Docs:** staff counts (51 experimental, 5 archived) and archived marks corrected; template guidance no longer says to rename the Markdown template; eleven orphaned or off-scope documents moved to `archive/legacy-docs/`.
+- **Specialist matching:** the planner now names a `specialist` per task from a roster list that includes role titles; a valid pick is used, with word matches kept as fallbacks. The deterministic index replaces whole-phrase character similarity and the department-keyword guess with IDF-weighted word overlap across role titles, capability names, expertise, and capability descriptions/tasks, plus `qa`/`ux`/`ui`/`dx`/`seo` expansion and reproducible tie-breaking. In a live run this had sent data modeling to `brand-builder` and QA planning to `scenario-planner`.
+- **Run log location:** graph and swarm logs default to `~/.ai-staff-hq/runs/` (`RUNS_DIR`) instead of `./logs/graphs` relative to the current directory. Callers that pass `log_dir` (dotfiles `dhp-swarm`) are unaffected.
+- **Task status:** each swarm task carries `status` (`completed`/`failed`/`blocked`); completion counts and stream events use it instead of `[ERROR]`/`[BLOCKED]` text prefixes, so a reply that starts with "[ERROR]" is no longer a failure.
+- **Metrics:** `total_duration_seconds` is wall-clock time, `speedup_factor` compares summed task time with wave wall time, `errors.error_messages` lists failed/blocked tasks, and `estimated_cost_usd` is `null` (no prices for output tokens are configured) instead of a misleading `0.0`.
+
+### Fixed
+- **History trimming:** a trimmed context window no longer opens with a tool result whose tool call was cut (providers reject it).
+- **Denylist:** `rm` with separate recursive and force flags (`rm -r -f`, `--recursive --force`) is refused like `rm -rf`.
+- **Trend tracker** reads its API key from `TREND_API_KEY` instead of the command line, where `ps` exposed it.
+- **Workflow scripts** (`workflows/brainstorm.py`, `workflows/strategic_planning.py`) save agent transcripts under `run-sessions/`, out of your chats.
+- **Streamlit** starts in the Candlelite palette (`.streamlit/config.toml` `[theme]`) before the custom CSS loads.
+- Removed dead code (`get_critical_path`, `_create_fallback_task`, `get_model_info`, `build_user_prompt_wrapper`, a no-op validator, a duplicate swarm log writer) and 38 unused imports; `[tool.ruff]` settings make `ruff check` clean. The OpenRouter `HTTP-Referer` header pointing at an unowned URL is gone.
+- **Morphling allowlist escape:** `rg --pre`/`--pre-glob` are refused in allowlist mode; they ran an arbitrary program per searched file.
+- **Failed turns:** a failed or empty model reply no longer leaves the user message in saved history, so retries and the next turn do not resend an orphan message.
+- **`--resume last`:** workflow and swarm agents now save under `~/.ai-staff-hq/run-sessions/` (`RUN_SESSION_DIR`), and resume skips older swarm task sessions (`<run_id>_<task>`) still in the chat folder.
+- **Budget reservations:** swarm calls now reserve the agent's system prompt and history, not only the task prompt. The ledger now records provider-reported usage instead of clamping it to the reservation: usage past a reservation counts toward `used` and shows in `overrun_calls`/`overrun_tokens`, and crossing `--budget` stops further calls. Budgeted replies are no longer cut by a characters-per-token guess; the provider's `max_tokens` bounds them. A run can therefore end slightly above `--budget`.
+- **`load_specialist(..., allow_external_path=...)`** no longer raises `TypeError` for slug lookups; Morphling gets its tools when loaded by path too.
+
+## 2026-09-01 Remediation Follow-up
 
 ### Added
 - **Flagship Planning Swarm:** Added `workflows/planning_swarm.py` as the quality-first orchestration path for turning vague briefs into structured final outputs.
