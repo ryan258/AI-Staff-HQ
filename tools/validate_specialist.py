@@ -10,7 +10,8 @@ import os
 import sys
 import glob
 import argparse
-from typing import Optional, Sequence
+from pathlib import Path
+from typing import List, Optional, Sequence
 
 import yaml
 from pydantic import ValidationError
@@ -18,7 +19,45 @@ from pydantic import ValidationError
 # Allow running both as a module and as a standalone script.
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from tools.engine.roster import load_roster_config
 from tools.engine.schemas import SpecialistSchema
+
+
+def _slug(name: str) -> str:
+    return "-".join(str(name).lower().replace("&", " ").split())
+
+
+def roster_warnings(filepath: str, schema: SpecialistSchema) -> tuple[List[str], List[str]]:
+    """Return (errors, warnings) that need the rest of the roster.
+
+    Errors: an active specialist missing decision_rules, does_not_own or
+    escalate_when (the persona contract; the bar for the active tier). Warnings: a file missing from config/specialist_roster.yaml
+    (it silently becomes experimental) and collaborators that name no
+    specialist on disk.
+    """
+    path = Path(filepath).resolve()
+    slug = path.stem
+    roster = load_roster_config()
+    errors: List[str] = []
+    warnings: List[str] = []
+    listed = [tier for tier in ("active", "experimental", "archived") if slug in getattr(roster, tier)]
+    if not listed:
+        warnings.append("not listed in config/specialist_roster.yaml; it loads as experimental")
+    if "active" in listed:
+        # The persona contract the blog teaches: rules, refusals, escalation.
+        for field in ("decision_rules", "does_not_own", "escalate_when"):
+            if not getattr(schema, field):
+                errors.append(f"active specialists need {field}")
+
+    staff_dir = path.parent.parent
+    if staff_dir.name == "staff":
+        known = {yaml_file.stem for yaml_file in staff_dir.rglob("*.yaml")}
+        points = schema.integration_points
+        named = list(points.primary_collaborations or []) + list(points.secondary_collaborations or [])
+        unknown = sorted({name for name in named if _slug(name) not in known})
+        if unknown:
+            warnings.append("collaborators with no specialist file: " + ", ".join(unknown))
+    return errors, warnings
 
 
 def validate_specialist(filepath: str) -> bool:
@@ -38,7 +77,7 @@ def validate_specialist(filepath: str) -> bool:
         return False
 
     try:
-        SpecialistSchema(**data)
+        schema = SpecialistSchema(**data)
     except ValidationError as e:
         # Summarize the first few field errors for a readable report.
         errors = e.errors()
@@ -51,6 +90,13 @@ def validate_specialist(filepath: str) -> bool:
         return False
     except TypeError as e:
         print(f"❌ {filepath}: Malformed structure - {e}")
+        return False
+
+    errors, warnings = roster_warnings(filepath, schema)
+    for warning in warnings:
+        print(f"⚠️  {filepath}: {warning}")
+    if errors:
+        print(f"❌ {filepath}: " + "; ".join(errors))
         return False
 
     print(f"✅ {filepath}: Valid")

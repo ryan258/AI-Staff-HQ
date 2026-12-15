@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Activate AI Staff HQ specialists as executable agents."""
 
+import json
+import re
 import sys
 from pathlib import Path
 from typing import Optional
@@ -8,8 +10,10 @@ import argparse
 from rich.console import Console
 from rich.panel import Panel
 from rich.markdown import Markdown
+from rich.markup import escape
 from prompt_toolkit import PromptSession
 from prompt_toolkit.formatted_text import HTML
+from langchain_core.messages import AIMessage, HumanMessage
 
 # Add parent directory to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent))
@@ -27,6 +31,93 @@ from ui.theme import RICH_THEME
 console = Console(theme=RICH_THEME)
 
 
+# Before run transcripts moved to run-sessions/, swarm runs saved task
+# sessions (<run_id>_<task>) and Chief of Staff planning/synthesis sessions
+# beside chats. Files without a "kind" field are told apart by name and by
+# their first prompt.
+_LEGACY_RUN_FRAGMENT = re.compile(r"^\d{8}_\d{6}_[0-9a-f]{8}_")
+_LEGACY_SWARM_PROMPTS = (
+    "You are coordinating a swarm",
+    "You are the Chief of Staff reviewing",
+    "Task failed. Please handle:",
+)
+
+
+def chat_subject(session: dict) -> Optional[str]:
+    """First line of a saved chat's first message; None for workflow runs.
+
+    Named sessions (``--resume project-x``) count as chats.
+    """
+    if _LEGACY_RUN_FRAGMENT.match(session["id"]):
+        return None
+    try:
+        data = json.loads(session["path"].read_text(encoding="utf-8"))
+        first = next((m for m in data["messages"] if m.get("type") == "human"), None)
+        text = str(first["data"]["content"]) if first else ""
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return "(unreadable)"
+    kind = data.get("kind")
+    if kind == "run" or (kind is None and text.startswith(_LEGACY_SWARM_PROMPTS)):
+        return None
+    return _clip(text.splitlines()[0], 60) if text else "(no messages)"
+
+
+def resolve_last_session(slug: str) -> Optional[str]:
+    """Return the newest chat session ID for a specialist, or None."""
+    for session in ConversationState.list_sessions(slug):
+        if chat_subject(session) is not None:
+            return session["id"]
+    return None
+
+
+def _clip(text: object, limit: int) -> str:
+    """One-line preview of message text."""
+    flat = " ".join(str(text).split())
+    return flat if len(flat) <= limit else flat[: limit - 1] + "…"
+
+
+def resume_recap(messages: list) -> str:
+    """Summarize the last exchange so a resumed chat shows where you left off."""
+    for index in range(len(messages) - 1, -1, -1):
+        if isinstance(messages[index], HumanMessage):
+            lines = ["Last time:", f"  You: {_clip(messages[index].content, 160)}"]
+            reply = next(
+                (m for m in messages[index + 1:] if isinstance(m, AIMessage) and m.content),
+                None,
+            )
+            if reply is not None:
+                lines.append(f"  Reply: {_clip(reply.content, 240)}")
+            return "\n".join(lines)
+    return ""
+
+
+def recent_chat_sessions(slug: str, limit: int = 10) -> list[dict]:
+    """Newest chat sessions with the first line of their first message."""
+    rows = []
+    for session in ConversationState.list_sessions(slug):
+        subject = chat_subject(session)
+        if subject is None:
+            continue
+        rows.append({"id": session["id"], "modified": session["modified"], "subject": subject})
+        if len(rows) >= limit:
+            break
+    return rows
+
+
+STAFF_DIR = Path(__file__).resolve().parent.parent / "staff"
+
+
+def _temperature(value: str) -> float:
+    """argparse type: a float in the provider range 0.0-2.0."""
+    try:
+        number = float(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"not a number: {value}")
+    if not 0.0 <= number <= 2.0:
+        raise argparse.ArgumentTypeError("temperature must be between 0.0 and 2.0")
+    return number
+
+
 def interactive_loop(agent: SpecialistAgent, initial_prompt: Optional[str] = None) -> None:
     """Run interactive chat session."""
     info = agent.get_info()
@@ -36,14 +127,14 @@ def interactive_loop(agent: SpecialistAgent, initial_prompt: Optional[str] = Non
     console.print(f"[dim]Role: {info['role']}[/dim]")
     console.print(f"[dim]Model: {info['model']}[/dim]")
     console.print(f"[dim]Session: {session_id}[/dim]")
-    console.print("\n[dim]Type 'exit' or /bye to quit. /clear to restart context.[/dim]\n")
+    console.print("\n[dim]Type /exit (or exit) to quit. /clear starts a new session.[/dim]\n")
 
     # Prompt toolkit session
     session = PromptSession()
     
     # Handle initial prompt if provided
     if initial_prompt:
-        console.print(f"<b>{info['slug']}</b>> {initial_prompt}")
+        console.print(f"[bold]{info['slug']}[/bold]> {escape(initial_prompt)}", highlight=False)
         with console.status("[bold accent]Thinking...", spinner="dots"):
             try:
                 response = agent.query(initial_prompt)
@@ -64,7 +155,8 @@ def interactive_loop(agent: SpecialistAgent, initial_prompt: Optional[str] = Non
                 console.print("[accent]Saving and exiting...[/accent]")
                 break
                 
-            if user_input.lower() in ('/clear', 'clear'):
+            # Only the slash form clears, so a dictated "clear" is sent as text.
+            if user_input.lower() == '/clear':
                 console.print("[accent]Clearing conversation history...[/accent]")
                 new_session_id = agent.state.clear()
                 console.print(f"[success]✓ New session started: {new_session_id}[/success]")
@@ -158,7 +250,7 @@ Examples:
     # Query mode
     parser.add_argument(
         '-q', '--query',
-        help='Execute single query and exit'
+        help="Execute single query and exit; '-' reads it from a pipe, keeping private text out of ps"
     )
 
     # Initial prompt (for interactive mode)
@@ -175,8 +267,14 @@ Examples:
 
     parser.add_argument(
         '--temperature',
-        type=float,
-        help='Temperature for responses (0.0-1.0)'
+        type=_temperature,
+        help='Temperature for responses (0.0-2.0)'
+    )
+
+    parser.add_argument(
+        '--sessions',
+        action='store_true',
+        help='List recent saved chats for this specialist and exit'
     )
 
     parser.add_argument(
@@ -195,7 +293,7 @@ Examples:
 
     parser.add_argument(
         '--department',
-        choices=['strategy', 'producers', 'commerce', 'tech', 'health-lifestyle', 'knowledge', 'meta'],
+        choices=sorted(p.name for p in STAFF_DIR.iterdir() if p.is_dir()),
         help='Filter specialists by department'
     )
 
@@ -214,14 +312,19 @@ Examples:
     )
 
     args = parser.parse_args()
+    if args.query == '-':
+        # Piped text never appears in the process list, unlike an argument.
+        if sys.stdin.isatty():
+            parser.error("-q - reads the request from a pipe, for example: pbpaste | hq copywriter -q -")
+        args.query = sys.stdin.read().strip()
+        if not args.query:
+            parser.error("the piped request is empty; for example: pbpaste | hq copywriter -q -")
 
     # Get config
     config = get_config()
     config.debug = args.debug
 
-    # Determine project root
-    project_root = Path(__file__).parent.parent
-    staff_dir = project_root / "staff"
+    staff_dir = STAFF_DIR
 
     # List mode
     if args.list:
@@ -232,31 +335,31 @@ Examples:
     if not args.specialist:
         parser.error("specialist name or path required (use --list to see available specialists)")
 
+    if args.sessions:
+        rows = recent_chat_sessions(normalize_slug(args.specialist))
+        if not rows:
+            console.print("[accent]No saved chats for this specialist.[/accent]")
+        for row in rows:
+            console.print(
+                f"{row['modified']:%Y-%m-%d %H:%M}  {row['id']}  {row['subject']}",
+                markup=False,
+                highlight=False,
+                soft_wrap=True,
+            )
+        return
+
     # Resolve resume session
     session_id = args.resume
     if session_id == 'last':
-        # Find last session for this specialist
-        # We need the slug first to find the directory
-        # This is chicken-egg: we need core logic to resolve slug from identifier
-        # For now, let's assume identifier IS the slug or close enough, 
-        # OR we load the agent first then check history? 
-        # Loading agent with session_id=None starts new session.
-        # Let's try to resolve latest session for the specialist identifier
-        # Simple heuristic: assume identifier is slug
-        # But if it's a path (e.g. staff/strategy/chief-of-staff.yaml), we need the stem
-        slug = normalize_slug(args.specialist)
-            
-        sessions = ConversationState.list_sessions(slug)
-        if sessions:
-            session_id = sessions[0]['id']
+        session_id = resolve_last_session(normalize_slug(args.specialist))
+        if session_id:
             console.print(f"[dim]Resuming last session: {session_id}[/dim]")
         else:
             console.print("[accent]No previous session found. Starting new.[/accent]")
-            session_id = None
 
     # Load specialist
     try:
-        console.print(f"\n[dim]Loading specialist...[/dim]")
+        console.print("\n[dim]Loading specialist...[/dim]")
         agent = load_specialist(
             args.specialist,
             staff_dir,
@@ -272,6 +375,13 @@ Examples:
         if config.debug:
             raise
         sys.exit(1)
+
+    if session_id:
+        recap = resume_recap(agent.state.messages)
+        if recap:
+            console.print(recap, style="dim", markup=False, highlight=False)
+        elif not agent.state.session_file.exists():
+            console.print(f"[accent]No saved session {session_id}; starting it new.[/accent]")
 
     # Execute query or enter interactive mode
     try:

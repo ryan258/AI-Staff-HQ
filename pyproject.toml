@@ -49,3 +49,10 @@ dev = [
     "pytest>=9.0.2",
     "pytest-mock>=3.15.1",
 ]
+
+[tool.ruff]
+# `ruff check` from the project root; generated brand assets are out of scope.
+extend-exclude = ["docs/brand"]
+
+[tool.ruff.lint]
+select = ["E9", "F", "B006", "B008", "B023"]

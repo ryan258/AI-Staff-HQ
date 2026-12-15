@@ -110,3 +110,34 @@ def test_no_targets_preserves_whole_roster_validation(roster, capsys):
     assert str(valid) in output
     assert str(invalid) in output
     assert "1 Passed, 1 Failed" in output
+
+
+def test_active_specialist_without_decision_rules_fails(roster, monkeypatch, capsys):
+    from tools.engine.roster import RosterConfig
+
+    valid, _invalid = roster
+    monkeypatch.setattr(validate_specialist, "load_roster_config", lambda: RosterConfig(active=["valid"]))
+
+    assert validate_specialist.validate_specialist(str(valid)) is False
+    assert "active specialists need decision_rules" in capsys.readouterr().out
+
+
+def test_unknown_collaborator_and_unlisted_file_are_warnings(roster, capsys):
+    valid, _invalid = roster
+
+    assert validate_specialist.validate_specialist(str(valid)) is True
+    output = capsys.readouterr().out
+    assert "collaborators with no specialist file: Product Manager" in output
+    assert "not listed in config/specialist_roster.yaml" in output
+
+
+def test_active_specialist_needs_every_contract_part(roster, monkeypatch, capsys):
+    from tools.engine.roster import RosterConfig
+
+    valid, _invalid = roster
+    monkeypatch.setattr(validate_specialist, "load_roster_config", lambda: RosterConfig(active=["valid"]))
+
+    assert validate_specialist.validate_specialist(str(valid)) is False
+    output = capsys.readouterr().out
+    for field in ("decision_rules", "does_not_own", "escalate_when"):
+        assert f"active specialists need {field}" in output
