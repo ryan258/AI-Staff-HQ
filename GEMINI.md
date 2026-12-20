@@ -1,5 +1,10 @@
 # Gemini Guide for AI-Staff-HQ
 
+> [!IMPORTANT]
+> **SCOPE WARNING**: This document applies **ONLY** to the `ai-staff-hq` submodule.
+> For root-level `dotfiles` work, refer to the root `CLAUDE.md` and `GEMINI.md`.
+> Do NOT apply Candlelite theme requirements to standard CLI scripts in the parent directory.
+
 This guide provides Google Gemini-specific instructions for working with the AI-Staff-HQ project.
 
 ---
@@ -31,10 +36,10 @@ You MUST implement the Candlelite theme and use ONLY the following hex colors in
 ```css
 :root {
   --bg-color: #121212;
-  --text-color: #EBD2BE;
-  --accent-primary: #A6ACCD;
-  --accent-success: #98C379;
-  --accent-danger: #E06C75;
+  --text-color: #ebd2be;
+  --accent-primary: #a6accd;
+  --accent-success: #98c379;
+  --accent-danger: #e06c75;
   --card-bg: var(--bg-color);
   --border-color: var(--accent-primary);
 }
@@ -43,43 +48,45 @@ You MUST implement the Candlelite theme and use ONLY the following hex colors in
 ### Color Mapping Examples
 
 **HTML/CSS:**
+
 ```html
 <style>
-body {
-  background-color: var(--bg-color);
-  color: var(--text-color);
-}
+  body {
+    background-color: var(--bg-color);
+    color: var(--text-color);
+  }
 
-.button-primary {
-  background-color: var(--accent-primary);
-  color: var(--bg-color);
-  border: 2px solid var(--accent-primary);
-  padding: 8px 16px;
-  cursor: pointer;
-}
+  .button-primary {
+    background-color: var(--accent-primary);
+    color: var(--bg-color);
+    border: 2px solid var(--accent-primary);
+    padding: 8px 16px;
+    cursor: pointer;
+  }
 
-.button-primary:hover {
-  background-color: var(--bg-color);
-  color: var(--accent-primary);
-}
+  .button-primary:hover {
+    background-color: var(--bg-color);
+    color: var(--accent-primary);
+  }
 
-.alert-success {
-  background-color: var(--bg-color);
-  border-left: 4px solid var(--accent-success);
-  color: var(--accent-success);
-  padding: 12px;
-}
+  .alert-success {
+    background-color: var(--bg-color);
+    border-left: 4px solid var(--accent-success);
+    color: var(--accent-success);
+    padding: 12px;
+  }
 
-.alert-danger {
-  background-color: var(--bg-color);
-  border-left: 4px solid var(--accent-danger);
-  color: var(--accent-danger);
-  padding: 12px;
-}
+  .alert-danger {
+    background-color: var(--bg-color);
+    border-left: 4px solid var(--accent-danger);
+    color: var(--accent-danger);
+    padding: 12px;
+  }
 </style>
 ```
 
 **Streamlit (Python):**
+
 ```python
 import streamlit as st
 
@@ -127,7 +134,7 @@ st.markdown("""
 
 AI-Staff-HQ is a multi-agent orchestration framework built with Python, LangChain, and LangGraph. It provides:
 
-- **41 Specialized AI Agents** defined in YAML
+- **68 Specialized AI Agents** defined in YAML
 - **Multi-Agent Workflows** using LangGraph
 - **CLI Interface** for direct specialist interaction
 - **Streamlit Dashboard** for workflow execution
@@ -182,7 +189,7 @@ AI-Staff-HQ is a multi-agent orchestration framework built with Python, LangChai
                   │
 ┌─────────────────────────────────────────┐
 │          Data Layer                     │
-│  - 41 Specialist YAML files             │
+│  - 68 Specialist YAML files             │
 │  - Model routing configuration          │
 │  - Session persistence                  │
 └─────────────────────────────────────────┘
@@ -228,6 +235,7 @@ When creating or modifying any UI:
 5. Test responsive behavior
 
 Example workflow:
+
 ```python
 # 1. Define CSS variables at top of file
 candlelite_css = """
@@ -260,11 +268,13 @@ st.markdown(candlelite_css, unsafe_allow_html=True)
 ### Adding a New Specialist
 
 1. Create YAML file:
+
 ```bash
 cp templates/persona/new-staff-member-template.md staff/tech/new-specialist.yaml
 ```
 
 2. Edit with required fields:
+
 ```yaml
 specialist: "Full Name"
 role: "Role Title"
@@ -280,11 +290,13 @@ collaboration:
 ```
 
 3. Validate:
+
 ```bash
 python tools/validate_specialist.py staff/tech/new-specialist.yaml
 ```
 
 4. Test:
+
 ```bash
 python tools/activate.py new-specialist
 ```
@@ -352,7 +364,7 @@ OPENAI_API_KEY=sk-...
 ANTHROPIC_API_KEY=sk-ant-...
 
 # Model settings
-DEFAULT_MODEL=anthropic/claude-3.5-sonnet
+DEFAULT_MODEL=moonshotai/kimi-k2:free
 MAX_HISTORY_TURNS=20
 MAX_CONTEXT_TOKENS=32000
 ```
@@ -364,17 +376,17 @@ Edit `config/model_routing.yaml`:
 ```yaml
 # Budget mode (disabled by default)
 budget_mode:
-  enabled: false  # Change to true to use free models
-  model: "nex-agi/deepseek-v3.1-nex-n1:free"
+  enabled: false # Change to true to use free models
+  model: "moonshotai/kimi-k2:free"
 
 # Role-based routing (highest precedence)
 role_routing:
-  "Market Research & Competitive Analysis Specialist": "anthropic/claude-3.5-sonnet"
+  "Market Research & Competitive Analysis Specialist": "moonshotai/kimi-k2:free"
 
 # Department fallback
 department_routing:
-  strategy: "anthropic/claude-3.5-sonnet"
-  tech: "anthropic/claude-3.5-sonnet"
+  strategy: "moonshotai/kimi-k2:free"
+  tech: "moonshotai/kimi-k2:free"
 ```
 
 ---
@@ -386,11 +398,13 @@ Sessions persist to: `~/.ai-staff-hq/sessions/[specialist]/[session_id].json`
 **Session ID Format:** `YYYYMMDD_HHMMSS_hex8` (24 characters)
 
 **Commands:**
+
 - `/clear` - Start new session (keeps system message)
 - `/exit` or `exit` - Save and quit
 - `/bye` - Quit
 
 **Programmatic Access:**
+
 ```python
 from tools.engine.state import ConversationState
 
@@ -413,6 +427,7 @@ state.load()
 ## Error Handling Best Practices
 
 ### DO:
+
 ```python
 try:
     agent = runner.get_agent(SpecialistSlugs.MARKET_ANALYST, session_id=run_id)
@@ -425,6 +440,7 @@ except Exception as e:
 ```
 
 ### DON'T:
+
 ```python
 try:
     agent = runner.get_agent("market-analyst", session_id=run_id)  # Magic string!
@@ -455,7 +471,7 @@ Before submitting changes:
 - **CLAUDE.md** - Claude-specific guide
 - **README.md** - Project overview
 - **GETTING-STARTED.md** - Setup instructions
-- **QUICK-REFERENCE.md** - All 41 specialists
+- **QUICK-REFERENCE.md** - All 68 specialists
 - **docs/phase4.md** - Orchestration details
 - **ROADMAP.md** - Future plans
 
@@ -464,6 +480,7 @@ Before submitting changes:
 ## Support
 
 For issues or questions:
+
 1. Check existing documentation
 2. Review test files for usage examples
 3. Examine similar code in the codebase

@@ -8,6 +8,21 @@ from pathlib import Path
 from typing import Set
 
 
+# Configuration Constants
+CACHE_KEY_SEPARATOR = "::"
+DEFAULT_GRAPH_LOG_DIR = Path("logs") / "graphs"
+
+
+
+class GraphNodes:
+    """Constants for LangGraph node names."""
+    PLANNING = "planning"
+    CAPABILITY_MATCHING = "capability_matching"
+    EXECUTION_PLANNING = "execution_planning"
+    WAVE_EXECUTION = "wave_execution"
+    SYNTHESIS = "synthesis"
+
+
 class SpecialistSlugs:
     """Centralized specialist slug constants.
 
@@ -53,6 +68,7 @@ class SpecialistSlugs:
     FORENSIC_CONSULTANT = "forensic-consultant"
     DIALECT_COACH = "dialect-coach"
     BETA_READER = "beta-reader"
+    CREATIVE_WRITER = "creative-writer"
 
 
 def get_available_specialists(staff_dir: Path) -> Set[str]:

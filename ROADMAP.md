@@ -1,85 +1,98 @@
-# **🗺️ AI-Staff-HQ: Product Roadmap**
+# **🗺️ AI-Staff-HQ: Plan for the Future**
 
-_The Future of Your AI Workforce - Version 2.1.0_
+_What is coming next for your AI team - Version 2.2.0_
 
-## **🎯 Vision**
+## **🎯 The Big Goal**
 
-To create the most comprehensive, adaptable, and powerful framework for building and managing a custom AI workforce, enabling users to command a diverse team of specialized AI agents for any creative, strategic, technical, or personal challenge.
+Our goal is to give you the best, easiest-to-change toolkit for building your own team of AI helpers. We want you to be able to command a mixed group of smart agents to solve any art, planning, computer, or personal problem.
 
-## **🚀 Current Status: Version 2.1.0 (December 2025)**
+## **🚀 Where We Are Now: Version 2.2.0 (January 2026)**
 
-### **✅ Phase 1 & 2 Complete: Foundation & Workflow Mastery**
-Successfully built personal cognitive infrastructure:
+**Current Roster:** 68 total helpers (41 main ones + 27 extra ones).
 
-**Phase 1 - Cognitive Infrastructure:**
-- Local Validation Tool (`tools/validate_specialist.py`) - 41 specialists validated
-- Consolidated directory structure (`staff/tech`, `staff/producers`)
-- Rewrote documentation for unambiguous, personal use
-- Shifted from "community framework" to "my external brain"
+### **✅ Phase 1 & 2 Finished: The Basics & Mastering Plans**
 
-**Phase 2 - Workflow Mastery:**
-- Completed deep dive sections for all 41 specialists (100%)
-- Documented inter-specialist workflows: `strategy-tech-handoff` and `content-optimization-loop`
+We successfully built the main pieces:
 
-**Next:** Phase 3 - Advanced Engineering (Q4 2026+)
+**Phase 1 - The Basics:**
 
-### **Known Limitations**
-- **Manual Context Loading:** Still need to manually copy specialist contexts into AI interfaces.
-- **Limited Examples:** More diverse workflow examples are needed.
+- A tool (`tools/validate_specialist.py`) to check that our 41 main helpers are built right.
+- Cleaned up our folders (`staff/tech`, `staff/producers`).
+- Rewrote the instruction manuals so they are perfectly clear.
+- Changed the goal to be a "personal second brain".
 
-## **🗺️ Roadmap: Next 12 Months**
+**Phase 2 - Mastering Plans:**
 
-### **Phase 1: Cognitive Infrastructure & Clarity (Q4 2025 - Q1 2026)** ✅ **COMPLETE**
+- Finished the deep-dive training for all 41 main helpers (100% complete!).
+- Wrote down plans for how helpers should talk to each other (like handing off a plan to a computer programmer).
 
-**Goal**: Optimize the framework for personal utility, focusing on unambiguous documentation and cognitive accessibility.
+**Coming Up:** Phase 3 - Advanced Coding (Late 2026 and beyond)
 
-#### **Key Initiatives**
+### **Known Weak Spots**
 
-- ✅ **Cognitive Accessibility Audit:**
-  - **Mechanism:** Review and rewrite guides (`GETTING-STARTED.md`, `QUICK-REFERENCE.md`) to be unambiguous, step-by-step, and explicitly formatted for high-clarity execution.
-  - **Goal:** Reduce cognitive load and ambiguous interpretation during usage.
-  - **Completed:** December 2025 - Rewrote GETTING-STARTED.md as standard operating procedure, reframed QUICK-REFERENCE.md.
+- **Copying and Pasting:** You still have to manually copy the helper's rules and paste them into your AI chat window.
+- **Not Enough Examples:** We need to add more examples of different projects.
 
-- ✅ **Personal Documentation:**
-  - **Mechanism:** tailored documentation that assumes "Self" as the primary user, removing generic "Community" fluff.
-  - **Goal:** Create a "External Brain" that requires zero context-switching to use.
-  - **Completed:** December 2025 - Shifted all documentation to personal infrastructure framing.
+## **🗺️ The Roadmap: The Next 12 Months**
 
-### **Phase 2: Workflow Mastery (Q2 2026 - Q3 2026)** ✅ **COMPLETE**
+### **Phase 1: Clear Instructions (Late 2025 - Early 2026)** ✅ **FINISHED**
 
-**Goal**: Deepen the capabilities of the existing 41 specialists rather than expanding the roster.
+**Goal**: Make the toolkit much easier for you to use by writing clear, step-by-step guides without any confusing words.
 
-#### **Key Initiatives**
+#### **Big Wins**
 
-- ✅ **Deep Dive Completion:**
-  - **Mechanism:** Flesh out the `deep_dive` and `specialized_knowledge_areas` for the core 41 specialists.
-  - **Goal:** Move from "Generalist" to "Expert" in existing domains.
-  - **Completed:** December 2025 - All 41 specialists now have deep dive sections.
+- ✅ **Making it Easy to Read:**
+  - **How:** We completely rewrote the guides (`GETTING-STARTED.md`, `QUICK-REFERENCE.md`) so they are very clear, step-by-step instructions.
+  - **Why:** To make sure you don't get a headache trying to use the tools.
+  - **When:** Finished in December 2025.
 
-- ✅ **Advanced Inter-Specialist Workflows:**
-  - **Mechanism:** Document complex chains (e.g., *Strategy -> Tech -> Comms*) as repeatable runbooks.
-  - **Goal:** Standardize complex operations into reliable routines.
-  - **Completed:** December 2025 - Added `strategy-tech-handoff` and `content-optimization-loop`.
+- ✅ **Personal Focus:**
+  - **How:** We rewrote everything to focus on YOU instead of writing boring group fluff.
+  - **Why:** To make a perfect "second brain".
+  - **When:** Finished in December 2025.
 
-### **Phase 3: Executable Engine (December 2025)** ✅ **COMPLETE**
-**Goal**: Transform the project from a static library into a functional, executable engine with multi-model routing.
+### **Phase 2: Mastering Plans (Mid 2026)** ✅ **FINISHED**
 
-#### **Key Initiatives**
-- ✅ **The "Executable Staff" Engine:**
-  - **Mechanism:** A Python tool (`activate.py`) that ingests a specialist's YAML and "spins them up" as a persistent agent.
-  - **Goal:** Eliminate manual prompt pasting entirely.
-  - **Completed:** December 2025.
+**Goal**: Make the 41 main helpers even smarter, while keeping the extra helpers around for weird jobs.
 
-- ✅ **Multi-Model Routing (OpenRouter):**
-  - **Mechanism:** Dynamic assignment of models (Claude 3.5 Sonnet, GPT-4o, DeepSeek) based on role/department via `.env` configuration.
-  - **Goal:** Optimize cost and performance without vendor lock-in.
-  - **Completed:** December 2025.
+#### **Big Wins**
 
-### **Phase 4: Autonomous Swarm & Interface (Q1 2026+)**
+- ✅ **Deep Dives Finished:**
+  - **How:** We filled out the `deep_dive` settings for all 41 helpers.
+  - **Why:** To turn them from "okay workers" into "amazing experts".
+  - **When:** Finished in December 2025.
 
-**Goal**: Enable complex, self-directed multi-agent workflows and provide a user-friendly web interface.
+- ✅ **Helpers Talking Together:**
+  - **How:** We wrote down exact plans for when one helper hands work off to the next helper (like the Planner handling work to the Techie).
+  - **Why:** To lock down hard jobs into safe, easy-to-repeat routines.
+  - **When:** Finished in December 2025.
 
-#### **Key Initiatives**
-- **LangGraph Orchestration:** ✅ Added `orchestrator/graph_runner.py` and `workflows/graphs/strategy_tech_handoff.py` (human-on-the-loop with approvals, logged runs).
-- **Web UI (Streamlit/FastAPI):** ✅ Streamlit dashboard (`ui/app.py`) to launch the graph, view outputs, and inspect step logs.
-- **Docs & Packaging:** ✅ `docs/phase4.md` with run instructions; optional UI extra in `pyproject.toml`.
+### **Phase 3: Building The Machine (December 2025)** ✅ **FINISHED**
+
+**Goal**: Turn our boring text files into an actual machine that runs itself.
+
+#### **Big Wins**
+
+- ✅ **The Engine:**
+  - **How:** Added a computer script (`activate.py`) that reads a helper's rules and turns them into a real talking agent.
+  - **Why:** So you never have to manually copy and paste again!
+  - **When:** Finished in December 2025.
+
+- ✅ **Smart AI Routing (OpenRouter):**
+  - **How:** The computer automatically picks the best AI brain based on the job (like giving planners one AI, and techies a different AI) using the `.env` settings.
+  - **Why:** Saves money and gets way better answers.
+  - **When:** Finished in December 2025.
+
+### **Phase 4: The Swarm & Web Screen (Early 2026 and later)**
+
+**Goal**: Build a cool screen you can click on, and allow the helpers to manage huge projects all by themselves.
+
+#### **Big Wins**
+
+- ✅ **The Swarm Tool:**
+  - **How:** A script called `bin/dhp-swarm.py` lets multiple helpers work at the exact same time!
+  - **Why:** Extremely fast teamwork you can watch while it happens.
+  - **When:** Finished in January 2026.
+
+- ✅ **Graph Control:** `orchestrator/graph_runner.py` completely handles the steps for you.
+- ✅ **Web Dashboard (Streamlit):** We built `ui/app.py` so you can click buttons instead of typing code!
