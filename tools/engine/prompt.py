@@ -21,7 +21,7 @@ class PromptBuilder:
             self._build_identity_section() if include_reference else self._build_task_identity_section(),
             self._build_capabilities_section(),
             self._build_workflow_section(),
-            self._build_standards_section(),
+            self._build_standards_section(include_reference),
             self._build_decision_rules_section(),
             self._build_boundaries_section(),
         ]
@@ -126,18 +126,22 @@ You are a {identity.role}.
             text += f"**Secondary Collaborators**: {', '.join(collab.secondary_collaborations)}"
         return text
 
-    def _build_standards_section(self) -> str:
-        """Performance standards and quality metrics."""
+    def _build_standards_section(self, include_reference: bool = False) -> str:
+        """Quality indicators to apply; outcome metrics are reference-only.
+
+        Success metrics describe results measured after the work (ROI, win
+        rates, stakeholder approval). A single reply cannot act on them.
+        """
         standards = self.specialist.performance_standards
-        return f"""## Quality Standards
+        section = f"""## Quality Standards
 
 Apply these before finalizing your response:
 
 **Quality Indicators**:
-{self._format_list(standards.quality_indicators)}
-
-**Success Metrics**:
-{self._format_list(standards.success_metrics)}"""
+{self._format_list(standards.quality_indicators)}"""
+        if include_reference:
+            section += f"\n\n**Success Metrics**:\n{self._format_list(standards.success_metrics)}"
+        return section
 
     def _build_knowledge_section(self) -> str:
         """Deep dive knowledge areas (if available)."""

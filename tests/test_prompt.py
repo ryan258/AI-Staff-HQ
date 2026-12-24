@@ -113,6 +113,17 @@ def test_quality_standards_section_is_actionable(specialist_data):
     assert "Apply these before finalizing your response:" in prompt
 
 
+def test_success_metrics_are_reference_only(specialist_data):
+    """Agency-style outcome metrics are catalog data, not per-call instructions."""
+    builder = PromptBuilder(SpecialistSchema(**specialist_data))
+    compact = builder.build_system_prompt()
+
+    assert "Success Metrics" not in compact
+    assert "Coverage up" not in compact
+    assert "**Quality Indicators**" in compact
+    assert "Coverage up" in builder.build_system_prompt(include_reference=True)
+
+
 def test_default_prompt_keeps_expertise_and_workflow_without_catalog_noise(specialist_data):
     prompt = PromptBuilder(SpecialistSchema(**specialist_data)).build_system_prompt()
 

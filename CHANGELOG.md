@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Chat continuity:** `activate.py <specialist> --sessions` lists recent chats with their first line; resuming prints the last exchange.
 
 ### Changed
+- **Prompt size:** specialist prompts no longer include the `Success Metrics` list (ROI, win rates, stakeholder approval). Those describe results measured after the work, so a single reply cannot act on them. `Quality Indicators` stay. `PROMPT_INCLUDE_REFERENCE` still shows the metrics, and specialist files are unchanged.
 - **Planning uses the Chief of Staff's instructions:** structured planning now sends the chief-of-staff system prompt and, under `--budget`, the reserved `max_tokens`; the reservation counts the system prompt.
 - **Specialist fallback floor:** a failed task moves to the runner-up specialist only when its match score is at least 0.5 (`MIN_FALLBACK_SCORE`); otherwise the Chief of Staff takes it. Runner and eval share `CapabilityIndex.assign`, and candidates carry their real word-match scores, so `avg_match_score` agrees between the matching step and the metrics.
 - **Synthesis input:** each task output sent to synthesis is capped (`max_synthesis_tokens_per_task`, default 3000); failed or blocked tasks are listed as gaps instead of passing their error text as output.
